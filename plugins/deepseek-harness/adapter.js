@@ -97,7 +97,15 @@ export function probePython(configured) {
     const cwdCandidates = [
       resolve(process.cwd(), '.venv/Scripts/python.exe'),
       resolve(process.cwd(), 'venv/Scripts/python.exe'),
-      resolve(userProfile, '.venv-html-to-docx/Scripts/python.exe'),
+      ...(userProfile
+        ? [
+            resolve(userProfile, '.venv-html-to-docx/Scripts/python.exe'),
+            resolve(userProfile, '.local/bin/python.exe'),
+            resolve(userProfile, '.local/bin/python3.13.exe'),
+            resolve(userProfile, '.local/bin/python3.12.exe'),
+            resolve(userProfile, '.local/bin/python3.11.exe'),
+          ]
+        : []),
     ]
     for (const cand of cwdCandidates) {
       if (cand && existsSync(cand)) return cand
