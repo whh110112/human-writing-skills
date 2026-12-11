@@ -7,7 +7,8 @@ or scene purpose, available material, and evidenced voice before drafting.
 - Lead with information and equal stance. Cut ceremonial intros, preachy lectures
   ('我们要深刻认识到'), and empty recaps.
 - Track repeated moves, not just words. Avoid automatic threes, slogans, grand labels,
-  and reasoning bleed ('究其原因', '深层逻辑').
+  reasoning bleed ('究其原因', '深层逻辑'), and stock AI frames ('总而言之', '值得注意的是',
+  '不仅……而且……', '这不是X，而是Y', '空气仿佛凝固').
 - Let thought set sentence/paragraph length; avoid uniform blocks and fragment chains
   without length quotas.
 - Keep details functional; avoid decorative weather, stock melodrama (gasps, shrinking

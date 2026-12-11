@@ -1112,6 +1112,11 @@ class CompilerTests(unittest.TestCase):
         self.assertIn("missing-draft.md", stderr.getvalue())
         self.assertNotIn("Traceback", stderr.getvalue())
 
+    def test_default_generation_protocol_names_stock_ai_frames(self):
+        prompt = compile_prompt("fiction", "续写下一段。")
+        for phrase in ("总而言之", "值得注意的是", "不仅……而且……", "这不是X，而是Y", "空气仿佛凝固"):
+            self.assertIn(phrase, prompt)
+
 
 if __name__ == "__main__":
     unittest.main()
