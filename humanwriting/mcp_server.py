@@ -39,6 +39,7 @@ from .statistics import analyze_style_statistics
 from .studio import (
     collect_studio_state,
     inspect_studio_package,
+    load_writing_guide,
     read_studio_file,
     record_studio_ballot,
     run_studio_blind_compare,
@@ -66,6 +67,7 @@ CORE_MODEL_TOOLS = frozenset({
     "verify_protected_content",
     "verify_fidelity",
     "read_project_context",
+    "get_writing_guide",
     "open_writing_studio",
 })
 APP_ONLY_META = {"ui": {"visibility": ["app"]}}
@@ -334,6 +336,25 @@ WRITING_TOOLS = [
 ]
 TOOLS.extend(WRITING_TOOLS)
 
+TOOLS.append(
+    _tool(
+        "get_writing_guide",
+        "Load concise human-writing rules or reference cards without requiring separate skills installation.",
+        {
+            "topic": {"type": "string", "enum": ["human-writing", "fiction-craft", "longform-studio"]},
+            "card": {
+                "type": "string",
+                "description": (
+                    "Optional reference card slug: anti-slop-craft, genres, rewrite-fidelity, "
+                    "character-ledger, dialogue-craft, earned-ending, scene-continuity, "
+                    "chunked-workflow, or ledger-protocol."
+                ),
+            },
+        },
+        ["topic"],
+    )
+)
+
 STUDIO_TOOLS = [
     _tool(
         "open_writing_studio",
@@ -591,6 +612,10 @@ def call_tool(name: str, arguments: dict[str, Any], root: Path) -> dict[str, Any
                 "next_offset": offset + limit if len(text) > limit else None,
             }
         )
+    if name == "get_writing_guide":
+        topic = _string(arguments, "topic")
+        card = _optional_nullable_string(arguments, "card", 64)
+        return _text_result(load_writing_guide(topic, card))
     if name == "open_writing_studio":
         resolved_root = root.resolve()
         state = collect_studio_state(resolved_root)

@@ -209,6 +209,59 @@ class McpStudioTests(unittest.TestCase):
                 server.server_close()
                 thread.join(timeout=5)
 
+    def test_get_writing_guide_works_across_profiles_and_without_skills_dir(self):
+        from humanwriting.studio import load_writing_guide
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for profile in ("full", "agent", "core"):
+                tool_names = {
+                    t["name"]
+                    for t in handle_message(
+                        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                        root,
+                        profile=profile,
+                    )["result"]["tools"]
+                }
+                self.assertIn("get_writing_guide", tool_names)
+
+            guide_res = handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "get_writing_guide",
+                        "arguments": {"topic": "fiction-craft", "card": "earned-ending"},
+                    },
+                },
+                root,
+            )
+            payload = json.loads(guide_res["result"]["content"][0]["text"])
+            self.assertEqual(payload["topic"], "fiction-craft")
+            self.assertEqual(payload["card"], "earned-ending")
+            self.assertEqual(payload["source"], "skills")
+            self.assertTrue(payload["content"])
+
+            missing_skills_dir = root / "no-such-skills"
+            fallback = load_writing_guide("fiction-craft", "earned-ending", skills_dir=missing_skills_dir)
+            self.assertEqual(fallback["source"], "bundled-prompts")
+            self.assertIn("earned-ending-audit", fallback["content"])
+
+            bad_card = handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "get_writing_guide",
+                        "arguments": {"topic": "human-writing", "card": "../secret"},
+                    },
+                },
+                root,
+            )
+            self.assertTrue(bad_card["result"]["isError"])
+
 
 if __name__ == "__main__":
     unittest.main()

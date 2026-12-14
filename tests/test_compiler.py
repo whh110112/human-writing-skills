@@ -20,7 +20,7 @@ from humanwriting.skills import (
 class CompilerTests(unittest.TestCase):
     def test_skill_metadata_covers_primary_discovery_queries(self):
         root = Path(__file__).resolve().parents[1]
-        skill_files = [root.joinpath("SKILL.md"), *sorted(root.joinpath("skills").glob("*/SKILL.md"))]
+        skill_files = [root.joinpath("marketplaces", "clawhub-skill.md"), *sorted(root.joinpath("skills").glob("*/SKILL.md"))]
         combined = "\n".join(path.read_text(encoding="utf-8") for path in skill_files)
         for path in skill_files:
             text = path.read_text(encoding="utf-8")

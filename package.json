@@ -21,7 +21,7 @@
     "plugins/deepseek-harness/README.zh-CN.md", "plugins/deepseek-harness/examples/*.json",
     "plugins/deepseek-harness/DEMO.md", "plugins/deepseek-harness/RELEASE.md",
     "humanwriting/*.py", "humanwriting/prompts/*.md", "humanwriting/studio_app.html",
-    "skills/**/*", "assets/logo.png", "assets/icon.webp", "LICENSE", "SKILL.md", "README.md", "README.zh-CN.md"
+    "skills/**/*", "assets/logo.png", "assets/icon.webp", "LICENSE", "README.md", "README.zh-CN.md"
   ],
   "scripts": {
     "build:ui": "node ui/studio/build.mjs",

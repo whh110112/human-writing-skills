@@ -18,11 +18,25 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 
 ### 怎么选：Skills vs 插件 vs CLI（请按需安装，切勿混装）
 
+> [!IMPORTANT]
+> **给 AI Agent 的安装指引（Installation Rules for AI Agents）**：
+> - 当用户要求**「安装 Skills / 装成 Skill」**时：**只执行** `npx skills add whh110112/human-writing-skills`（或复制 `skills/{human-writing,fiction-craft,longform-studio}` 到目标 skills 目录）。**禁止**整库 `git clone` 当作单一 skill、禁止额外执行 `pip install` / `dsh plugin add` 或启动 MCP 进程；本仓库刻意不放根 `SKILL.md`，`skills add` 只会发现 3 个标准 Skill。
+> - 当用户要求**「安装插件 / Plugin」**时：**插件本身完全自包含，不依赖另装 Skills**（Antigravity/DSH 原生捆绑 3 套规则与文件，通用 MCP 客户端也内置 `get_writing_guide` 工具兜底读取内置规则库）。
+
 | 形态 | 适用人群 | 依赖 | 包含能力 |
 | :--- | :--- | :--- | :--- |
 | **A. 纯 Skills（推荐大多数人）** | 日常润色、去 AI 味、小说写作、通用 Agent | **零依赖（无需 Python）** | `skills/` 下 3 个精简标准 Skill（`human-writing`、`fiction-craft`、`longform-studio`），无 Python 时优雅降级 |
-| **B. 原生插件 Plugin** | 需要确定性 Lint/保真工具、长篇状态机与 **Human Writing Studio 可视化工作台** | Python 3.10+（无需额外 pip） | Skills + `--profile agent` 精简 MCP + Antigravity MCP App / DSH Web `/plugins/human-writing` 实时看板 |
+| **B. 原生插件 / MCP** | 需要确定性 Lint/保真工具、长篇状态机与 **Human Writing Studio 可视化工作台** | Python 3.10+（内置零三方库） | 完整写作规则（内置 `ctx.skills` 或 `get_writing_guide` 兜底，**无需另装 Skills**）+ `--profile agent` MCP + 宿主 UI |
 | **C. Python CLI** | CI / pre-commit / 脚本批处理 | Python 3.10+ | `human-writing-skills` 命令行与 `human-writing-mcp` 服务 |
+
+#### 各宿主插件 UI 支持矩阵（Plugin Host & UI Matrix）
+
+| 宿主客户端 | 安装入口 | 是否独立于 Skills | 运行期 UI 展现形式 |
+| :--- | :--- | :--- | :--- |
+| **Antigravity** | `python scripts/install_antigravity_plugin.py`（[详情](plugins/antigravity/README.md)） | **是**（打包内置 `skills/` + `rules/` + MCP） | **原生内嵌侧边栏 / `+` 面板**：通过 MCP App (`ui://human-writing/studio.html`) 直接渲染 **Human Writing Studio** |
+| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...`（[详情](plugins/deepseek-harness/README.zh-CN.md)） | **是**（内置 `ctx.skills` + DSH 0.2.x 兜底 `get_writing_guide`） | **DSH Web 原生插件页**：通过 `ctx.webServer` 挂载 `/plugins/human-writing`（CLI/Desktop 下也可启 `--http` 打开浏览器 `/studio`） |
+| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **是**（通过 `get_writing_guide` + `--profile agent`） | **无 TUI 内嵌 iframe**：TUI/CLI 直接调用 MCP 工具；需要看图形界面时运行 `human-writing-mcp --http --root .` 访问 `http://127.0.0.1:8765/studio` |
+| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **是**（内置插件 Skill 或 `get_writing_guide`） | **无 CLI 内嵌 iframe**：终端调用 MCP 工具；运行 `--http --root .` 访问浏览器 `http://127.0.0.1:8765/studio` |
 
 #### A. 安装为纯 Skills（零 Python 依赖，不启后台进程）
 
@@ -32,10 +46,10 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   ```powershell
   npx skills add whh110112/human-writing-skills
   ```
-  或手动把 `skills/human-writing`、`skills/fiction-craft`、`skills/longform-studio` 复制到 `~/.gemini/config/skills/`（Antigravity）、`.agents/skills/` 或 `.claude/skills/`。
+  验证列表只会精准发现 3 个 Skill：`human-writing`、`fiction-craft`、`longform-studio`。也可手动把这 3 个目录复制到 `~/.gemini/config/skills/`（Antigravity）、`.agents/skills/` 或 `.claude/skills/`。
 - **DSH 0.3 Skill**：由 `@deepseek-ai/dsh-skill` 自动发现工作区 `.agents/skills/` 或用户 `~/.agents/skills/`。
 
-#### B. 安装为原生插件 Plugin（含确定性审查 + 可视化运行页）
+#### B. 安装为原生插件 Plugin（自包含运行，不依赖另装 Skills）
 
 - **Antigravity 插件（含原生 MCP App 侧边栏工作台 `Human Writing Studio`）**：
   ```powershell
@@ -47,12 +61,17 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   ```powershell
   dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
   ```
-  桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill，并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
+  桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill（旧版 DSH 0.2.x 可通过 `get_writing_guide` 获取），并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
 
-- **Claude Code / 通用 MCP 客户端**：
-  使用 [`plugins/claude-code`](plugins/claude-code/README.md)，或通过 `uvx` 一键挂载：
+- **OpenCode / Claude Code / 通用 MCP 客户端**：
+  OpenCode 用户直接使用 [`plugins/opencode`](plugins/opencode/README.md)，Claude Code 用户使用 [`plugins/claude-code`](plugins/claude-code/README.md)，或通过 `uvx` 一键挂载：
   ```powershell
   uvx --from human-writing-skills human-writing-mcp --profile agent --root .
+  ```
+  需要本地浏览器打开 **Human Writing Studio** 时执行：
+  ```powershell
+  uvx --from human-writing-skills human-writing-mcp --http --root .
+  # 然后访问 http://127.0.0.1:8765/studio
   ```
 
 #### C. 安装为 Python CLI（CI / 批处理）

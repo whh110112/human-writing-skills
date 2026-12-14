@@ -45,15 +45,24 @@ class SkillsLayoutTests(unittest.TestCase):
                 target = (skill_dir / rel).resolve()
                 self.assertTrue(target.is_file(), f"{name} broken reference link: {rel}")
 
-    def test_root_router_skill_is_compact_and_valid(self):
-        root_skill = ROOT / "SKILL.md"
-        text = root_skill.read_text(encoding="utf-8")
+    def test_no_root_router_skill_or_agents_manifest_and_clawhub_template_valid(self):
+        self.assertFalse(
+            (ROOT / "SKILL.md").exists(),
+            "Root SKILL.md causes npx skills add to short-circuit to 1 meta-skill.",
+        )
+        self.assertFalse(
+            (ROOT / "agents").exists(),
+            "Root agents/openai.yaml should not remain when multi-skill discovery is active.",
+        )
+        clawhub_skill = ROOT / "marketplaces" / "clawhub-skill.md"
+        self.assertTrue(clawhub_skill.is_file(), f"Missing {clawhub_skill}")
+        text = clawhub_skill.read_text(encoding="utf-8")
         fields = _parse_frontmatter(text)
         self.assertEqual(fields.get("name"), "human-writing-skills")
         self.assertLessEqual(len(fields.get("description", "")), 300)
         self.assertLessEqual(len(text.encode("utf-8")), 3500)
         for rel in re.findall(r"\]\((skills/[^)]+)\)", text):
-            self.assertTrue((ROOT / rel).is_file(), f"Root SKILL.md broken link: {rel}")
+            self.assertTrue((ROOT / rel).is_file(), f"ClawHub template broken link: {rel}")
 
 
 if __name__ == "__main__":

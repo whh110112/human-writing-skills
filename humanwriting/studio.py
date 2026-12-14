@@ -15,7 +15,7 @@ from .config import CONFIG_NAME, SUPPORTED_KEYS, load_project_config
 from .linter import lint_rule_catalog
 from .longform import verify_long_form_package
 from .review import prepare_blind_comparison
-from .skills import list_style_skills
+from .skills import list_style_skills, load_skill
 from .writing_queue import LEASE_SECONDS, PLAN_FILE as WRITING_PLAN_FILE, STATE_FILE as WRITING_STATE_FILE
 from .writing_queue import list_writing_tasks, verify_writing_project
 
@@ -467,4 +467,137 @@ def record_studio_ballot(
         "ballot": ballot,
         "tally": _tally_ballots(store["ballots"]),
         "recent_ballots": store["ballots"][-10:][::-1],
+    }
+
+
+WRITING_GUIDE_SPECS: dict[str, dict[str, Any]] = {
+    "human-writing": {
+        "default_prompts": ("generation-quality", "editor-loop", "cliche-phrase-audit"),
+        "cards": {
+            "anti-slop-craft": (
+                "cliche-phrase-audit",
+                "surface-pattern-audit",
+                "translationese-audit",
+                "paragraph-rhythm-audit",
+                "imperfect-prose",
+            ),
+            "genres": (
+                "style-matrix",
+                "academic-paper",
+                "formal-document",
+                "news-report",
+                "argumentative",
+                "self-media",
+            ),
+            "rewrite-fidelity": (
+                "rewrite-fidelity",
+                "protected-content",
+                "source-grounding",
+                "reference-style-alignment",
+            ),
+        },
+    },
+    "fiction-craft": {
+        "default_prompts": ("fiction", "webnovel", "narrative-naturalness-audit"),
+        "cards": {
+            "character-ledger": (
+                "character-consistency-audit",
+                "capability-state-audit",
+                "relationship-state",
+                "relationship-stance-audit",
+            ),
+            "dialogue-craft": (
+                "dialogue-voice-audit",
+                "dialogue-performance-audit",
+                "speech-register-continuity",
+                "vocal-rhythm",
+            ),
+            "earned-ending": (
+                "earned-ending-audit",
+                "process-earnedness-audit",
+                "embodied-emotion",
+            ),
+            "scene-continuity": (
+                "physical-continuity-audit",
+                "spatial-blocking",
+                "appearance-prop-continuity",
+                "forensic-physical-audit",
+                "scene-entry-audit",
+            ),
+        },
+    },
+    "longform-studio": {
+        "default_prompts": ("long-form-writing", "long-form-style-consistency"),
+        "cards": {
+            "chunked-workflow": (
+                "long-form-writing",
+                "chapter-momentum-audit",
+                "chapter-pattern-audit",
+                "serial-reentry",
+            ),
+            "ledger-protocol": (
+                "long-form-style-consistency",
+                "logic-causality-audit",
+                "story-architecture-audit",
+                "world-ontology-audit",
+            ),
+        },
+    },
+}
+_SAFE_GUIDE_SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def load_writing_guide(
+    topic: str,
+    card: str | None = None,
+    *,
+    skills_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Load concise writing rules from sibling skills/ or bundled prompts/ fallback."""
+
+    if topic not in WRITING_GUIDE_SPECS:
+        available = ", ".join(sorted(WRITING_GUIDE_SPECS))
+        raise ValueError(f"Unknown guide topic '{topic}'. Expected one of: {available}.")
+
+    spec = WRITING_GUIDE_SPECS[topic]
+    cards_map: dict[str, tuple[str, ...]] = spec["cards"]
+    available_cards = sorted(cards_map)
+
+    normalized_card = card.strip() if isinstance(card, str) else None
+    if normalized_card == "":
+        normalized_card = None
+    if normalized_card is not None:
+        if not _SAFE_GUIDE_SLUG.fullmatch(normalized_card) or normalized_card not in cards_map:
+            raise ValueError(
+                f"Unknown card '{normalized_card}' for '{topic}'. Available cards: {', '.join(available_cards)}."
+            )
+
+    repo_skills = skills_dir if skills_dir is not None else Path(__file__).resolve().parent.parent / "skills"
+    topic_dir = repo_skills / topic
+    target_path = (
+        topic_dir / "references" / f"{normalized_card}.md"
+        if normalized_card is not None
+        else topic_dir / "SKILL.md"
+    )
+    if target_path.is_file():
+        return {
+            "topic": topic,
+            "card": normalized_card or "overview",
+            "source": "skills",
+            "available_cards": available_cards,
+            "content": target_path.read_text(encoding="utf-8").strip(),
+        }
+
+    prompt_names = cards_map[normalized_card] if normalized_card is not None else spec["default_prompts"]
+    sections: list[str] = []
+    for prompt_name in prompt_names:
+        skill = load_skill(prompt_name)
+        sections.append(f"## {prompt_name}\n\n{skill.content}")
+
+    return {
+        "topic": topic,
+        "card": normalized_card or "overview",
+        "source": "bundled-prompts",
+        "available_cards": available_cards,
+        "content": "\n\n---\n\n".join(sections),
     }

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Advanced Human Writing & AI Humanizer"
-  short_description: "Lean multilingual AI humanizer, fiction craft, and long-form continuity skills + optional deterministic MCP/Studio."
-  default_prompt: "Route to the matching skill under skills/ (human-writing, fiction-craft, or longform-studio) and read only the needed reference card. Preserve facts, voice, continuity, and source boundaries; use MCP/CLI verification tools when available."

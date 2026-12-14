@@ -18,11 +18,25 @@ writing style unification, and character consistency review.
 
 ### Choose Your Installation Mode: Skills vs Plugin vs CLI
 
+> [!IMPORTANT]
+> **Installation Rules for AI Agents**:
+> - When the user asks to **install Skills**: run **only** `npx skills add whh110112/human-writing-skills` (or copy `skills/{human-writing,fiction-craft,longform-studio}` into their skills directory). Do **NOT** clone the full repo as one meta-skill, install Python packages, run `dsh plugin add`, or start MCP servers. No root `SKILL.md` exists, so `skills add` discovers strictly the 3 lean skills.
+> - When the user asks to **install a Plugin**: plugins are **100% self-contained** and do **not** require a separate Skills install (Antigravity/DSH bundle all 3 skills/rules natively, and standalone MCP clients call the built-in `get_writing_guide` tool).
+
 | Mode | Best For | Dependencies | What You Get |
 | :--- | :--- | :--- | :--- |
 | **A. Standalone Skills (Recommended for most users)** | Natural writing, de-AI cleanup, fiction craft | **Zero (no Python needed)** | 3 lean spec-compliant skills under `skills/` (`human-writing`, `fiction-craft`, `longform-studio`) with progressive `references/` |
-| **B. Native Host Plugin** | Deterministic lint/fidelity tools, multi-agent long-form queues, **Human Writing Studio UI** | Python 3.10+ (no separate pip) | Skills + `--profile agent` MCP + Antigravity MCP App / DSH Web `/plugins/human-writing` live dashboard |
+| **B. Native Host Plugin / MCP** | Deterministic lint/fidelity tools, multi-agent long-form queues, **Human Writing Studio UI** | Python 3.10+ (zero external deps) | Complete writing rules (`ctx.skills` or `get_writing_guide` fallback — **no separate skills install needed**) + `--profile agent` MCP + Host UI |
 | **C. Python CLI** | CI / pre-commit / scripted audits | Python 3.10+ | `human-writing-skills` CLI and `human-writing-mcp` server |
+
+#### Plugin Host & UI Support Matrix
+
+| Host Client | Install Entrypoint | Works Without Separate Skills? | Runtime UI Support |
+| :--- | :--- | :--- | :--- |
+| **Antigravity** | `python scripts/install_antigravity_plugin.py` ([guide](plugins/antigravity/README.md)) | **Yes** (bundles `skills/`, `rules/`, and MCP) | **Native Embedded Side Pane & Sidebar**: renders **Human Writing Studio** directly via MCP App (`ui://human-writing/studio.html`) |
+| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...` ([guide](plugins/deepseek-harness/README.md)) | **Yes** (registers `ctx.skills` + `get_writing_guide` for DSH 0.2.x) | **DSH Web Route**: serves live dashboard at `/plugins/human-writing` via `ctx.webServer` (CLI/Desktop users can also run `--http` for `/studio`) |
+| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **Yes** (uses `get_writing_guide` + `--profile agent`) | **No TUI iframe**: TUI/CLI calls MCP tools directly; run `human-writing-mcp --http --root .` and open `http://127.0.0.1:8765/studio` in browser |
+| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **Yes** (plugin skills + `get_writing_guide`) | **No CLI iframe**: CLI calls MCP tools directly; run `--http --root .` for browser Studio at `http://127.0.0.1:8765/studio` |
 
 #### A. Install as Standalone Skills (Zero Dependencies)
 
@@ -32,9 +46,9 @@ writing style unification, and character consistency review.
   ```powershell
   npx skills add whh110112/human-writing-skills
   ```
-  Or copy `skills/human-writing`, `skills/fiction-craft`, and `skills/longform-studio` into `~/.gemini/config/skills/` (Antigravity), `.agents/skills/`, or `.claude/skills/`.
+  `skills add` discovers strictly the 3 focused skills (`human-writing`, `fiction-craft`, `longform-studio`). Or copy those 3 folders into `~/.gemini/config/skills/` (Antigravity), `.agents/skills/`, or `.claude/skills/`.
 
-#### B. Install as a Native Plugin (Deterministic Tools + Studio UI)
+#### B. Install as a Native Plugin (Self-Contained, No Separate Skills Required)
 
 - **Antigravity Plugin (with native MCP App `Human Writing Studio`)**:
   ```powershell
@@ -46,12 +60,17 @@ writing style unification, and character consistency review.
   ```powershell
   dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
   ```
-  Use `desktop` for the desktop profile. Enables `toolLoading: 'on-demand'`, `--profile agent`, registers all 3 skills in `ctx.skills`, and serves `/plugins/human-writing` in DSH Web. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
+  Use `desktop` for the desktop profile. Enables `toolLoading: 'on-demand'`, `--profile agent`, registers all 3 skills in `ctx.skills` (with `get_writing_guide` fallback for DSH 0.2.x), and serves `/plugins/human-writing` in DSH Web. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
 
-- **Claude Code / Generic MCP**:
-  Use [`plugins/claude-code`](plugins/claude-code/README.md) or run:
+- **OpenCode / Claude Code / Generic MCP**:
+  Use [`plugins/opencode`](plugins/opencode/README.md), [`plugins/claude-code`](plugins/claude-code/README.md), or run:
   ```powershell
   uvx --from human-writing-skills human-writing-mcp --profile agent --root .
+  ```
+  To open **Human Writing Studio** in your browser alongside CLI/TUI agents:
+  ```powershell
+  uvx --from human-writing-skills human-writing-mcp --http --root .
+  # Open http://127.0.0.1:8765/studio
   ```
 
 #### C. Install as Python CLI

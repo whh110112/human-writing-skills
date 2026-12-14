@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "human-writing": {
+      "type": "local",
+      "command": [
+        "uvx",
+        "--from",
+        "human-writing-skills",
+        "human-writing-mcp",
+        "--profile",
+        "agent",
+        "--root",
+        "."
+      ],
+      "enabled": true
+    }
+  }
+}

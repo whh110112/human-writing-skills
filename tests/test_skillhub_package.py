@@ -61,6 +61,20 @@ class SkillHubPackageTests(unittest.TestCase):
             self.assertFalse(output.joinpath("plugins").exists())
             self.assertFalse(output.joinpath(".cursor").exists())
 
+    def test_builds_clawhub_package_from_marketplace_template(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "clawhub"
+            MODULE.build_clawhub_package(ROOT, output, "9.8.7")
+
+            skill = output.joinpath("SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("name: human-writing-skills", skill)
+            self.assertIn("skills/human-writing/SKILL.md", skill)
+            self.assertTrue(output.joinpath("skills", "human-writing", "SKILL.md").is_file())
+            self.assertTrue(output.joinpath("humanwriting", "cli.py").is_file())
+            self.assertFalse(output.joinpath("marketplaces").exists())
+            self.assertFalse(output.joinpath("plugins").exists())
+            self.assertFalse(output.joinpath("humanwriting", "studio_app.html").exists())
+
     def test_refuses_to_mix_with_nonempty_output(self):
         with TemporaryDirectory() as directory:
             output = Path(directory) / "skill"
