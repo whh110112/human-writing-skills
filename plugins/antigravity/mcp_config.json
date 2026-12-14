@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "human-writing": {
+      "command": "python",
+      "args": [
+        "-I",
+        "-X",
+        "utf8",
+        "-c",
+        "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module('humanwriting.mcp_server',run_name='__main__')",
+        "${PLUGIN_ROOT}",
+        "--profile",
+        "agent",
+        "--root",
+        "."
+      ]
+    }
+  }
+}

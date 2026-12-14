@@ -10,13 +10,12 @@
 
 ## 安装
 
-需要 Python 3.9+，以及有 tools / systemPrompt 服务的 DSH profile。
-已用官方 DSH 0.2.2-rc.5 与 Cordis 4.1.0 包完成集成测试；声明的兼容范围覆盖 0.2.0-rc.2 至 0.3.x，
-其他版本尚未逐一实测。Node 要求 ^22.19.0 或 >=24.0.0。
-安装包自带本项目 Python 核心和写作模块，不需要额外 pip 安装 human-writing-skills。
+需要 Python 3.10+，以及有 `tools` / `systemPrompt` 服务的 DSH profile（DSH 0.3 下若挂载 `skills` 和 `webServer` 会自动启用原生技能注册与网页工作台）。
+已用官方 DSH `0.3.0-rc.2` 与 Cordis `4.2.0` 包完成集成测试；声明的兼容范围覆盖 `0.2.0-rc.2` 至 `0.3.x`。Node 要求 `^22.19.0` 或 `>=24.0.0`。
+安装包自带本项目 Python 核心、精简技能与 Studio UI，不需要额外 pip 安装 `human-writing-skills`。
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.3.3/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
 ```
 
 桌面版把 `web` 换成 `desktop`，安装后重启对应 profile。插件会自动探测 `.venv`/`venv` 及 `python3`/`python`；
@@ -24,8 +23,14 @@ dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/r
 也可安装仓库根目录的固定标签：
 
 ```powershell
-dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.3.3
+dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.4.0
 ```
+
+### DSH 0.3 新增能力
+
+- **按需工具加载（`toolLoading: 'on-demand'`、`mcpProfile: 'agent'`）**：大幅降低每轮对话的系统上下文占用。
+- **原生 `ctx.skills` 注册**：通过 `@deepseek-ai/dsh-skill` 自动注册 `human-writing`、`fiction-craft`、`longform-studio` 三个精简 Skill。
+- **Human Writing Studio 运行页（`/plugins/human-writing`）**：通过 `@deepseek-ai/dsh-host-webserver` 挂载实时交互界面，支持配置 `.humanwriting.json`、查看长篇 DAG 进度与租约、高亮 Lint 命中片段、浏览连续性账本与开展盲评 A/B 投票。
 
 真正可分发的 package.json 在仓库根目录；本适配子目录为 private，不单独发布。
 当前分发渠道为 GitHub Release，不声称已经发布 npm 包。

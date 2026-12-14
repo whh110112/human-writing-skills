@@ -24,13 +24,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -79,8 +79,10 @@ jobs:
             exit 0
           fi
 
+          python scripts/build_skillhub_package.py --target clawhub --output .tmp-clawhub-package --version "$VERSION"
+
           set +e
-          publish_output=$("${cli[@]}" skill publish . \
+          publish_output=$("${cli[@]}" skill publish .tmp-clawhub-package \
             --slug "$skill" \
             --name "Advanced Human Writing & AI Humanizer" \
             --owner whh110112 \

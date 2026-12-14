@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { test } from 'node:test'
-import { agentCapabilities, agentCapabilitiesTool, longFormGuidanceTool, longFormWritingGuidance, mountWritingPlugin, probePython, resolveServerConfig, writingGuidance } from '../adapter.js'
+import { agentCapabilities, agentCapabilitiesTool, loadBundledSkills, longFormGuidanceTool, longFormWritingGuidance, mountWritingPlugin, probePython, resolveServerConfig, writingGuidance } from '../adapter.js'
 
 test('mounts MCP before registering scoped literal generation guidance', async () => {
   const sections = [], events = []
@@ -14,12 +14,15 @@ test('mounts MCP before registering scoped literal generation guidance', async (
   await mountWritingPlugin(ctx, {serverName: 'custom-writing'}, async (_ctx, config) => {
     assert.equal(config.serverName, 'custom-writing')
     assert.equal(config.failOnStartupError, true)
+    assert.equal(config.toolLoading, 'eager')
     events.push('ready')
   })
   assert.deepEqual(events, ['ready', 'tool', 'tool', 'section'])
   assert.equal(sections[0].interpolate, false)
-  assert.match(sections[0].text, /mcp__custom-writing__compile_generation_prompt/)
-  assert.match(sections[0].text, /not code or ordinary answers/)
+  assert.match(sections[0].text, /mcp__custom-writing__lint_text/)
+  assert.match(sections[0].text, /mcp__custom-writing__open_writing_studio/)
+  assert.match(sections[0].text, /never to code or ordinary answers/i)
+  assert.ok(sections[0].text.length < 1000, 'lean guidance avoids injecting full skill bodies')
 })
 
 test('delegation discovery respects caller scope, custom names, and reloads without starting agents', async () => {
@@ -62,11 +65,12 @@ test('disabled generation guidance retains tools, failed startup contributes no 
 
 test('long-form protocol is on demand, namespaced, and honest about delegation', () => {
   const prompt = writingGuidance('custom-writing')
-  assert.match(prompt, />=10,000 characters or words/)
+  assert.match(prompt, />=10,000 requested output characters\/words/)
   assert.match(prompt, /explicit multi-agent long-form writing/)
-  assert.match(prompt, /requested output, not input length/)
   assert.ok(prompt.includes(longFormGuidanceTool('custom-writing')))
   assert.doesNotMatch(prompt, /Map that child ID/)
+  const bundled = loadBundledSkills()
+  assert.deepEqual(bundled.map(s => s.name), ['human-writing', 'fiction-craft', 'longform-studio'])
   const protocol = longFormWritingGuidance('custom-writing')
   for (const name of ['plan_long_form_writing', 'list_writing_tasks', 'claim_writing_task',
     'submit_writing_result', 'verify_writing_project', 'assemble_writing_project']) {

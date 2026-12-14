@@ -6,4 +6,7 @@
         root: !!js process.cwd()
         serverName: 'human-writing'
         toolCallTimeoutMs: 60000
+        toolLoading: 'on-demand'
+        mcpProfile: 'agent'
         generationGuidance: true
+        studioWebRoute: true

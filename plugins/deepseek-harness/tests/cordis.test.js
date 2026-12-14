@@ -4,12 +4,30 @@ import { test } from 'node:test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { Context } from '@deepseek-ai/cordis'
+import { Context, Service } from '@deepseek-ai/cordis'
 import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import SkillRegistry from '@deepseek-ai/dsh-skill'
+import WebServer from '@deepseek-ai/dsh-host-webserver'
 import * as WritingPlugin from '../index.js'
 import { agentCapabilitiesTool, longFormGuidanceTool } from '../adapter.js'
+
+class StubSessionProjections extends Service {
+  constructor(ctx) {
+    super(ctx, 'sessionProjections', true)
+  }
+  async register() {
+    return { stateOf: () => undefined }
+  }
+}
+
+async function setupBaseContext(ctx) {
+  await ctx.plugin(StubSessionProjections)
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
+}
 
 async function executeTool(ctx, callId, name, args) {
   const batch = await ctx.tools.execute({
@@ -22,11 +40,14 @@ async function executeTool(ctx, callId, name, args) {
 test('official Cordis + MCP mounts, assembles writing guidance, calls tools, and unloads', {timeout: 20000}, async () => {
   const ctx = new Context()
   try {
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await setupBaseContext(ctx)
+    await ctx.plugin(SkillRegistry)
     const plugin = ctx.plugin(WritingPlugin, {serverName: 'writing-integration'})
     await plugin
+    const skillNames = (await ctx.skills.list()).map(s => s.name)
+    for (const expected of ['human-writing', 'fiction-craft', 'longform-studio']) {
+      assert.ok(skillNames.includes(expected), `SkillRegistry exposes ${expected}`)
+    }
     const name = 'mcp__writing-integration__compile_generation_prompt'
     const guidanceName = longFormGuidanceTool('writing-integration')
     assert.ok(ctx.tools.get(name), 'MCP tool is discovered through the official client')
@@ -63,6 +84,7 @@ test('official Cordis + MCP mounts, assembles writing guidance, calls tools, and
     assert.equal(ctx.tools.get(name), undefined)
     assert.equal(ctx.tools.get(guidanceName), undefined)
     assert.equal(ctx.tools.get(capabilitiesName), undefined)
+    assert.equal((await ctx.skills.list()).length, 0)
     assert.doesNotMatch(renderPrompt(await ctx.systemPrompt.assemble({})), /Human Writing for DSH/)
   } finally {
     await ctx.fiber.dispose()
@@ -72,9 +94,7 @@ test('official Cordis + MCP mounts, assembles writing guidance, calls tools, and
 test('tools-only mode retains on-demand guidance without a prompt section', {timeout: 20000}, async () => {
   const ctx = new Context()
   try {
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await setupBaseContext(ctx)
     const plugin = ctx.plugin(WritingPlugin, {serverName: 'tools-only', generationGuidance: false})
     await plugin
     assert.ok(ctx.tools.get(longFormGuidanceTool('tools-only')))
@@ -97,9 +117,7 @@ test('real Cordis/MCP plans, claims, submits, and enforces writing approval gate
     return JSON.parse(result.content[0].text)
   }
   try {
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await setupBaseContext(ctx)
     await ctx.plugin(WritingPlugin, {root, serverName: 'writing-workflow'})
     const plan = value(await call('plan_long_form_writing', {
       outline_path: 'outline.md', output_dir: 'project', style: 'fiction',
@@ -176,6 +194,59 @@ test('real Cordis/MCP plans, claims, submits, and enforces writing approval gate
     await ctx.fiber.dispose()
     assert.equal(dirname(root), resolve(tmpdir()))
     assert.ok(basename(root).startsWith('writing-cordis-'))
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test('DSH 0.3 on-demand agent profile and WebServer Studio UI + RPC work and dispose cleanly', {timeout: 20000}, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'writing-studio-web-'))
+  writeFileSync(join(root, 'scene.md'), '雨落在玻璃窗上。', 'utf8')
+  const ctx = new Context()
+  try {
+    await setupBaseContext(ctx)
+    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(WebServer, {host: '127.0.0.1', port: 0})
+    ctx.on('webserver/authorize', () => ({kind: 'allow', peer: {id: 'test-peer', kind: 'user', signal: new AbortController().signal}}), {global: true})
+    const plugin = ctx.plugin(WritingPlugin, {
+      root,
+      serverName: 'hw-ondemand',
+      toolLoading: 'on-demand',
+      mcpProfile: 'agent',
+    })
+    await plugin
+
+    // On-demand loading exposes the loader tool instead of dumping all MCP schemas up front.
+    assert.ok(ctx.tools.get('mcp__hw-ondemand__load_tools'), 'on-demand loader is registered')
+    assert.equal(ctx.tools.get('mcp__hw-ondemand__compile_generation_prompt'), undefined)
+
+    const origin = ctx.webServer.getOrigin()
+
+    const htmlRes = await fetch(`${origin}/plugins/human-writing`)
+    assert.equal(htmlRes.status, 200)
+    const html = await htmlRes.text()
+    assert.match(html, /Human Writing Studio/)
+
+    const rpcRes = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {name: 'studio_get_state', arguments: {}},
+      }),
+    })
+    assert.equal(rpcRes.status, 200)
+    const rpcJson = await rpcRes.json()
+    assert.ok(rpcJson.result.structuredContent.files.includes('scene.md'))
+
+    const entries = []
+    ctx.emit('webserver/entry-url', origin, entries)
+    assert.ok(entries.some(entry => entry.url === `${origin}/plugins/human-writing`))
+
+    await plugin.dispose()
+  } finally {
+    await ctx.fiber.dispose()
     rmSync(root, {recursive: true, force: true})
   }
 })

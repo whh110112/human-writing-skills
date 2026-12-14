@@ -24,6 +24,7 @@ jobs:
           python-version: '3.12'
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:ui
       - run: pnpm test
       - run: pnpm pack --pack-destination dist
       - run: python scripts/verify_dsh_package.py
