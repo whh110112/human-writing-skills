@@ -1,0 +1,11 @@
+{
+  "name": "human-writing",
+  "version": "0.18.0",
+  "description": "Natural AI-assisted writing skills, deterministic anti-AI linter, and long-form MCP collaboration.",
+  "author": {
+    "name": "whh110112"
+  },
+  "repository": "https://github.com/whh110112/human-writing-skills",
+  "license": "MIT",
+  "skills": "../../skills"
+}

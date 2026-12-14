@@ -1,3 +1,6 @@
 include SKILL.md
 include README.*.md
 recursive-include assets *.png *.webp
+recursive-include skills *.md
+recursive-include humanwriting/prompts *.md
+include humanwriting/studio_app.html

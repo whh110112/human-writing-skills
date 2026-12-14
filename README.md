@@ -16,31 +16,56 @@ writing style unification, and character consistency review.
 
 [中文说明](README.zh-CN.md) | English | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md)
 
-**DeepSeek Harness plugin:** generate novels, papers, and reports with generation-time
-quality guidance and local review tools. Install the complete bundled runtime:
+### Choose Your Installation Mode: Skills vs Plugin vs CLI
+
+| Mode | Best For | Dependencies | What You Get |
+| :--- | :--- | :--- | :--- |
+| **A. Standalone Skills (Recommended for most users)** | Natural writing, de-AI cleanup, fiction craft | **Zero (no Python needed)** | 3 lean spec-compliant skills under `skills/` (`human-writing`, `fiction-craft`, `longform-studio`) with progressive `references/` |
+| **B. Native Host Plugin** | Deterministic lint/fidelity tools, multi-agent long-form queues, **Human Writing Studio UI** | Python 3.10+ (no separate pip) | Skills + `--profile agent` MCP + Antigravity MCP App / DSH Web `/plugins/human-writing` live dashboard |
+| **C. Python CLI** | CI / pre-commit / scripted audits | Python 3.10+ | `human-writing-skills` CLI and `human-writing-mcp` server |
+
+#### A. Install as Standalone Skills (Zero Dependencies)
+
+`skills/` follows the standard `skills/<name>/SKILL.md` layout and works without Python or background MCP processes:
+
+- **Universal Agents (Claude Code / Codex / OpenCode / Cursor / Antigravity)**:
+  ```powershell
+  npx skills add whh110112/human-writing-skills
+  ```
+  Or copy `skills/human-writing`, `skills/fiction-craft`, and `skills/longform-studio` into `~/.gemini/config/skills/` (Antigravity), `.agents/skills/`, or `.claude/skills/`.
+
+#### B. Install as a Native Plugin (Deterministic Tools + Studio UI)
+
+- **Antigravity Plugin (with native MCP App `Human Writing Studio`)**:
+  ```powershell
+  python scripts/install_antigravity_plugin.py
+  ```
+  Installs into `~/.gemini/config/plugins/human-writing/` and adds **Human Writing Studio** to the side-pane `+` menu and left sidebar (workspace defaults, long-form task board, lint highlighter, ledger viewer, blind A/B ballots). See [Antigravity plugin guide](plugins/antigravity/README.md).
+
+- **DeepSeek Harness Plugin (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
+  ```powershell
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+  ```
+  Use `desktop` for the desktop profile. Enables `toolLoading: 'on-demand'`, `--profile agent`, registers all 3 skills in `ctx.skills`, and serves `/plugins/human-writing` in DSH Web. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
+
+- **Claude Code / Generic MCP**:
+  Use [`plugins/claude-code`](plugins/claude-code/README.md) or run:
+  ```powershell
+  uvx --from human-writing-skills human-writing-mcp --profile agent --root .
+  ```
+
+#### C. Install as Python CLI
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.3.3/dsh-advanced-human-writing.tgz
+uv tool install human-writing-skills   # or pip install -e .
 ```
 
-Use `desktop` for the desktop profile. Python 3.9+ required; no separate core pip
-install. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
+This repository keeps two capability layers deliberately separate:
 
-Advanced Human Writing & AI Humanizer is an open-source, modular skill pack and lightweight prompt compiler for natural multilingual AI-assisted writing. The package, repository, and ClawHub slug remain `human-writing-skills` for compatibility.
+- **Skills layer (`skills/<name>/SKILL.md`):** three lean, zero-dependency Agent Skills with compact `references/` instead of giant prompt dumps.
+- **Executable Python tools (`humanwriting/`):** deterministic pattern linting with evidence spans, statistics, conservative fix previews, protected-content & fidelity verification, internal compiler templates (`humanwriting/prompts/`), task queues, and the **Human Writing Studio** UI.
 
-This is not an empty prompt collection. The repository contains two deliberately
-different capability layers:
-
-- **Executable Python tools:** `humanwriting/` provides the installable
-  `human-writing-skills` CLI for deterministic lint findings with evidence spans,
-  text statistics, conservative fix previews, protected-content verification,
-  prompt compilation, and staged audit-file generation.
-- **Model-executed editorial modules:** `skills/*.md` contains genre and review
-  instructions selected on demand by that compiler. These modules guide the writing
-  model; they do not falsely present subjective literary judgment as a deterministic
-  algorithm.
-
-The test suite exercises both the executable layer and module-selection gates.
+The test suite exercises both the executable layer and skill/plugin integrations.
 
 ## Agent Orchestration, MCP, And DeepSeek Harness Plugin
 
@@ -49,7 +74,7 @@ DSH agent mode can inspect its actual, scope-visible delegation schema through
 Discovery is on demand and does not start agents or override model/preset settings.
 Native children receive full role assignments; oversized assignments use paged files.
 Claims expose their lease and can be renewed by the same identity before expiry.
-Official DSH `0.2.2-rc.5` and Cordis `4.1.0` integration is tested; live-model child execution
+Official DSH `0.3.0-rc.2` and Cordis `4.2.0` integration is tested; live-model child execution
 still depends on the host's provider, driver, permissions and available capacity.
 
 ### Outline-To-Manuscript Multi-Agent Writing

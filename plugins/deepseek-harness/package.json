@@ -1,6 +1,6 @@
 {
   "name": "dsh-advanced-human-writing",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "description": "Source adapter for the repository-root DSH writing bundle; publish the root package to include its Python runtime.",
   "license": "MIT",
@@ -45,7 +45,17 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.2 <0.4.0 || >=0.2.0 <0.4.0",
-    "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.4.0 || >=0.2.0 <0.4.0"
+    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.2 <0.4.0 || >=0.3.0-alpha.1 <0.4.0 || >=0.2.0 <0.4.0",
+    "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.4.0 || >=0.3.0-alpha.1 <0.4.0 || >=0.2.0 <0.4.0",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-alpha.1 <0.4.0 || >=0.3.0 <0.4.0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-alpha.1 <0.4.0 || >=0.3.0 <0.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-skill": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-host-webserver": {
+      "optional": true
+    }
   }
 }

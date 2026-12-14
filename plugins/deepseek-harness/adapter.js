@@ -1,8 +1,15 @@
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { delimiter, dirname, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const BUNDLED_SKILL_NAMES = ['human-writing', 'fiction-craft', 'longform-studio']
+const STUDIO_ROUTE_PATH = '/plugins/human-writing'
+const STUDIO_RPC_PATH = '/plugins/human-writing/api/rpc'
+const MAX_STUDIO_RPC_BYTES = 1024 * 1024
 
 export const longFormGuidanceTool = serverName => `writing__${serverName}__longform_guidance`
 export const agentCapabilitiesTool = serverName => `writing__${serverName}__agent_capabilities`
@@ -150,42 +157,280 @@ export function resolveServerConfig(config = {}) {
     throw new Error('delegationToolName must be a tool identifier of at most 100 characters.')
   }
   if (!Number.isSafeInteger(timeout) || timeout < 1000) throw new Error('toolCallTimeoutMs must be an integer of at least 1000.')
+  const toolLoading = config.toolLoading ?? 'eager'
+  if (toolLoading !== 'eager' && toolLoading !== 'on-demand') {
+    throw new Error("toolLoading must be 'eager' or 'on-demand'.")
+  }
+  const mcpProfile = config.mcpProfile ?? 'full'
+  if (mcpProfile !== 'full' && mcpProfile !== 'agent' && mcpProfile !== 'core') {
+    throw new Error("mcpProfile must be 'full', 'agent', or 'core'.")
+  }
   if (!existsSync(root)) throw new Error('Writing workspace does not exist.')
   if (!statSync(root).isDirectory()) throw new Error('Writing workspace must be a directory.')
   return {
-    transport: 'stdio', serverName, command,
+    transport: 'stdio',
+    serverName,
+    command,
     // -I ignores user-site and PYTHONPATH. Import only the bundled runtime before
     // considering the writing workspace, which may itself contain Python files.
-    args: ['-I', '-X', 'utf8', '-c',
+    args: [
+      '-I', '-X', 'utf8', '-c',
       'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("humanwriting.mcp_server",run_name="__main__")',
-      packageRoot, '--root', root],
-    env: {}, cwd: root, toolCallTimeoutMs: timeout, closeTimeoutMs: 5000, failOnStartupError: true,
+      packageRoot,
+      '--profile', mcpProfile,
+      '--root', root,
+    ],
+    env: {},
+    cwd: root,
+    toolCallTimeoutMs: timeout,
+    closeTimeoutMs: 5000,
+    failOnStartupError: true,
+    toolLoading,
+    catalogDescriptionMaxLength: 160,
   }
 }
 
 export function writingGuidance(serverName = 'human-writing') {
   const tool = name => `mcp__${serverName}__${name}`
-  return `# Human Writing for DSH\n\nApply only to requested authored prose, rewriting, or editorial review, not code or ordinary answers.
-For novels use fiction/webnovel; for papers academic-paper; for reports formal-document;
-for news news-report; for essays argumentative; for posts self-media. Respect the user's language.
-For requested output >=10,000 characters or words, or explicit multi-agent long-form writing,
-first call ${longFormGuidanceTool(serverName)} and follow its plan/claim/submit workflow.
-This threshold concerns requested output, not input length. Load that protocol only on demand.
-Before substantive writing, call ${tool('compile_generation_prompt')} with the task, style,
-supplied context, and source_paths/reference_paths when available. Apply its instructions
-while composing. For supplied-draft cleanup use ${tool('compile_humanize_prompt')}.
-Use ${tool('compile_critique_prompt')} when the user wants advice rather than replacement text.
-Keep factual evidence separate from voice references; never invent a citation, result,
-personal experience, or source-backed detail. When necessary evidence is missing, narrow
-the claim or identify missing input. Maintain fiction ledgers across chapters.
-Before delivering substantial prose, use ${tool('lint_text')} as an editorial lead, not a
-mandatory rewrite gate. Repair only evidenced defects. For rewrites check ${tool('verify_fidelity')}
-and ${tool('verify_protected_content')}; unchanged numbers do not establish unchanged meaning.
-Use focused audits when needed, not every audit on every paragraph. Long-form reviews
-use the plan/claim/receipt/coverage tools. Do not claim naturalness or publish externally
-solely because a lint score improved. Write or save content through DSH's normal output
-tools when requested; publishing to an external destination needs that user's instruction.
-\n${readFileSync(resolve(packageRoot, 'skills/generation-quality.md'), 'utf8')}`
+  return `# Human Writing for DSH
+
+Apply only to requested authored prose, rewriting, or editorial review — never to code or ordinary answers.
+Load the smallest matching skill (\`human-writing\`, \`fiction-craft\`, or \`longform-studio\`) and only the needed reference card.
+Respect the user's language, keep factual sources separate from style references, and never invent citations, metrics, or personal experience.
+For important drafts or rewrites, run ${tool('lint_text')} (and ${tool('verify_protected_content')} / ${tool('verify_fidelity')} for rewrites) as deterministic evidence, not authorship proof.
+Call ${tool('open_writing_studio')} (or visit ${STUDIO_ROUTE_PATH} in DSH Web) when visual workspace defaults, long-form progress, lint highlights, or blind A/B review help.
+Only for >=10,000 requested output characters/words or explicit multi-agent long-form writing, first call ${longFormGuidanceTool(serverName)}.`
+}
+
+function parseSkillMarkdown(raw, fallbackName) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
+  if (!match) {
+    return { name: fallbackName, description: fallbackName, content: raw.trim() }
+  }
+  let name = fallbackName
+  let description = fallbackName
+  for (const line of match[1].split(/\r?\n/)) {
+    const idx = line.indexOf(':')
+    if (idx === -1) continue
+    const key = line.slice(0, idx).trim()
+    const value = line.slice(idx + 1).trim()
+    if (key === 'name' && value) name = value
+    if (key === 'description' && value) description = value
+  }
+  return { name, description, content: match[2].trim() }
+}
+
+export function loadBundledSkills() {
+  const skills = []
+  for (const name of BUNDLED_SKILL_NAMES) {
+    const skillDir = resolve(packageRoot, 'skills', name)
+    const skillPath = resolve(skillDir, 'SKILL.md')
+    if (!existsSync(skillPath)) continue
+    const raw = readFileSync(skillPath, 'utf8')
+    const parsed = parseSkillMarkdown(raw, name)
+    skills.push({
+      name: parsed.name,
+      description: parsed.description,
+      content: parsed.content,
+      path: skillPath,
+      source: 'bundled',
+      resourceBase: { kind: 'directory', path: skillDir },
+    })
+  }
+  return skills
+}
+
+export function registerBundledSkills(ctx) {
+  if (typeof ctx.inject !== 'function') return
+  ctx.inject(['skills'], (subCtx) => {
+    for (const skill of loadBundledSkills()) {
+      subCtx.skills.register(skill)
+    }
+  })
+}
+
+function createStudioPythonWorker(serverConfig) {
+  let child = null
+  let lines = null
+  let nextId = 0
+  let queue = Promise.resolve()
+  const pending = new Map()
+
+  const rejectAll = (err) => {
+    for (const entry of pending.values()) entry.reject(err)
+    pending.clear()
+  }
+
+  const ensureWorker = () => {
+    if (child && !child.killed && child.exitCode === null) return child
+    const workerArgs = [
+      '-I', '-X', 'utf8', '-c',
+      'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("humanwriting.mcp_server",run_name="__main__")',
+      packageRoot,
+      '--profile', 'full',
+      '--root', serverConfig.cwd,
+    ]
+    child = spawn(serverConfig.command, workerArgs, {
+      cwd: serverConfig.cwd,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    lines = createInterface({ input: child.stdout })
+    lines.on('line', (line) => {
+      if (!line.trim()) return
+      try {
+        const msg = JSON.parse(line)
+        const waiter = pending.get(msg.id)
+        if (waiter) {
+          pending.delete(msg.id)
+          waiter.resolve(msg)
+        }
+      } catch (err) {
+        rejectAll(err)
+      }
+    })
+    child.on('error', (err) => rejectAll(err))
+    child.on('exit', (code) => {
+      rejectAll(new Error(`Studio worker exited (${code})`))
+      child = null
+    })
+    return child
+  }
+
+  const callRpc = (payload) => {
+    const run = async () => {
+      const proc = ensureWorker()
+      const id = ++nextId
+      const request = { ...payload, jsonrpc: '2.0', id }
+      return await new Promise((resolvePromise, rejectPromise) => {
+        const timer = setTimeout(() => {
+          pending.delete(id)
+          rejectPromise(new Error('Studio RPC timeout'))
+        }, serverConfig.toolCallTimeoutMs)
+        pending.set(id, {
+          resolve: (value) => { clearTimeout(timer); resolvePromise(value) },
+          reject: (err) => { clearTimeout(timer); rejectPromise(err) },
+        })
+        proc.stdin.write(JSON.stringify(request) + '\n')
+      })
+    }
+    const next = queue.then(run, run)
+    queue = next.catch(() => {})
+    return next
+  }
+
+  const dispose = async () => {
+    rejectAll(new Error('Studio worker disposed'))
+    if (!child) return
+    const proc = child
+    child = null
+    try { lines?.close() } catch {}
+    try { proc.stdin.end() } catch {}
+    if (proc.exitCode === null) {
+      const closed = once(proc, 'close').catch(() => {})
+      try { proc.kill() } catch {}
+      await Promise.race([closed, new Promise(r => setTimeout(r, 1500))])
+    }
+  }
+
+  return { callRpc, dispose }
+}
+
+function readJsonBody(req, maxBytes) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    let size = 0
+    const chunks = []
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > maxBytes) {
+        rejectPromise(Object.assign(new Error('Request body too large'), { status: 413 }))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8')
+        resolvePromise(JSON.parse(raw))
+      } catch {
+        rejectPromise(Object.assign(new Error('Invalid JSON payload'), { status: 400 }))
+      }
+    })
+    req.on('error', rejectPromise)
+  })
+}
+
+export function mountStudioWebRoutes(ctx, serverConfig, config = {}) {
+  if (typeof ctx.inject !== 'function') return
+  ctx.inject(['webServer'], (subCtx) => {
+    const auth = config.studioWebAuth ?? 'required'
+    const worker = createStudioPythonWorker(serverConfig)
+    const studioHtmlPath = resolve(packageRoot, 'humanwriting/studio_app.html')
+
+    subCtx.effect(() => {
+      const offHtml = subCtx.webServer.register({
+        kind: 'exact',
+        path: STUDIO_ROUTE_PATH,
+        auth,
+        handler: async (req, res) => {
+          if (req.method !== 'GET' && req.method !== 'HEAD') {
+            res.writeHead(405, { Allow: 'GET, HEAD' })
+            res.end()
+            return
+          }
+          const html = existsSync(studioHtmlPath)
+            ? readFileSync(studioHtmlPath, 'utf8')
+            : '<!doctype html><html><body><h1>Human Writing Studio</h1></body></html>'
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+          })
+          res.end(req.method === 'HEAD' ? undefined : html)
+        },
+      })
+
+      const offRpc = subCtx.webServer.register({
+        kind: 'exact',
+        path: STUDIO_RPC_PATH,
+        auth,
+        handler: async (req, res) => {
+          if (req.method !== 'POST') {
+            res.writeHead(405, { Allow: 'POST' })
+            res.end()
+            return
+          }
+          try {
+            const payload = await readJsonBody(req, MAX_STUDIO_RPC_BYTES)
+            const reply = await worker.callRpc(payload)
+            res.writeHead(200, {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'no-store',
+            })
+            res.end(JSON.stringify(reply))
+          } catch (err) {
+            const status = err.status ?? 500
+            res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+            res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: err.message } }))
+          }
+        },
+      })
+
+      const offEntry = subCtx.on('webserver/entry-url', (baseUrl, entries) => {
+        entries.push({
+          label: 'Human Writing Studio',
+          url: `${baseUrl}${STUDIO_ROUTE_PATH}`,
+          open: false,
+        })
+      }, { global: true })
+
+      return async () => {
+        offEntry()
+        offRpc()
+        offHtml()
+        await worker.dispose()
+      }
+    }, 'human-writing.studio-web')
+  })
 }
 
 export async function mountWritingPlugin(ctx, config, mountMcp) {
@@ -194,21 +439,29 @@ export async function mountWritingPlugin(ctx, config, mountMcp) {
   ctx.tools.register({
     name: agentCapabilitiesTool(serverConfig.serverName),
     description: 'Inspect the configured native delegation tool in the calling agent scope. Does not start agents or prove provider readiness.',
-    parameters: {type: 'object', properties: {}, additionalProperties: false},
-    output: {schema: {type: 'object'}, render: (_args, value) => [{type: 'text', text: JSON.stringify(value)}]},
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: { schema: { type: 'object' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
     async execute(_args, exec) { return agentCapabilities(ctx, config.delegationToolName ?? 'subagent', exec.agent) },
   })
   ctx.tools.register({
     name: longFormGuidanceTool(serverConfig.serverName),
     description: 'Load the long-form drafting protocol only for >=10,000 requested output characters/words or explicit multi-agent long-form writing. Does not start agents.',
-    parameters: {type: 'object', properties: {}, additionalProperties: false},
-    output: {schema: {type: 'string'}, render: (_args, value) => [{type: 'text', text: value}]},
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute() { return longFormWritingGuidance(serverConfig.serverName) },
   })
   if (config.generationGuidance !== false) {
     ctx.systemPrompt.section({
-      name: `human-writing:${serverConfig.serverName}`, order: 7500,
-      interpolate: false, text: writingGuidance(serverConfig.serverName),
+      name: `human-writing:${serverConfig.serverName}`,
+      order: 7500,
+      interpolate: false,
+      text: writingGuidance(serverConfig.serverName),
     })
+  }
+  if (config.registerSkills !== false) {
+    registerBundledSkills(ctx)
+  }
+  if (config.studioWebRoute !== false) {
+    mountStudioWebRoutes(ctx, serverConfig, config)
   }
 }

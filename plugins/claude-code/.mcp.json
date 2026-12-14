@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "human-writing": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "human-writing-skills",
+        "human-writing-mcp",
+        "--profile",
+        "agent",
+        "--root",
+        "."
+      ]
+    }
+  }
+}

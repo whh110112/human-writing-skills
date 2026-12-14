@@ -13,14 +13,14 @@ with native delegation can assign writing roles to its own subagents.
 
 ## Install
 
-Requires Python 3.9+ on PATH and a DSH profile with tools and systemPrompt services.
-No pip installation of human-writing-skills is needed: the release bundles its Python
-core and Markdown modules. Use Node ^22.19.0 or >=24.0.0 as required by current DSH.
-Integration-tested with official DSH 0.2.2-rc.5 and Cordis 4.1.0 packages. Peer ranges also admit
-0.2.0-rc.2 through 0.3.x; other pre-release lines have not been individually tested here.
+Requires Python 3.10+ on PATH and a DSH profile with `tools` and `systemPrompt` services (plus optional `skills` and `webServer` services in DSH 0.3).
+No pip installation of `human-writing-skills` is needed: the release bundles its Python
+core, lean skills, and Human Writing Studio UI. Use Node ^22.19.0 or >=24.0.0 as required by current DSH.
+Integration-tested with official DSH `0.3.0-rc.2` and Cordis `4.2.0` packages. Peer ranges also admit
+`0.2.0-rc.2` through `0.3.x`.
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.3.3/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
 ```
 
 For the desktop profile, replace `web` with `desktop`. Restart the affected profile.
@@ -28,8 +28,14 @@ If Python is not named `python` (or `python3` on macOS/Linux), set `PYTHON` to i
 Alternatively, install the complete repository root at a pinned tag:
 
 ```powershell
-dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.3.3
+dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.4.0
 ```
+
+### DSH 0.3 Features Included
+
+- **On-demand tool loading (`toolLoading: 'on-demand'`, `mcpProfile: 'agent'`)**: avoids dumping prompt-compiler schemas into every turn.
+- **Native `ctx.skills` registration**: exposes `human-writing`, `fiction-craft`, and `longform-studio` directly through `@deepseek-ai/dsh-skill`.
+- **Human Writing Studio (`/plugins/human-writing`)**: when `@deepseek-ai/dsh-host-webserver` is active, mounts a live web dashboard for `.humanwriting.json` defaults, long-form task progress, lint highlights, continuity ledgers, and blind A/B voting.
 
 The npm package manifest lives at the repository root. The adapter subfolder is
 private and is not a standalone npm package. No npm publication is claimed.

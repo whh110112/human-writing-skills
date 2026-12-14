@@ -40,9 +40,10 @@ EXCLUDED_PATHS = {
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
+    "humanwriting/studio_app.html",
     SKILLHUB_OVERVIEW_PATH.as_posix(),
 }
-EXCLUDED_PREFIXES = ("plugins/", ".cursor/", "assets/")
+EXCLUDED_PREFIXES = ("plugins/", ".cursor/", "assets/", "ui/")
 
 
 def project_version(root: Path) -> str:
