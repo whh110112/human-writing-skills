@@ -12,7 +12,7 @@ from typing import Any
 from .audit_queue import list_audit_tasks
 from .audit_storage import atomic_write
 from .config import CONFIG_NAME, SUPPORTED_KEYS, load_project_config
-from .linter import lint_rule_catalog
+from .linter import lint_rule_catalog, lint_text
 from .longform import verify_long_form_package
 from .review import prepare_blind_comparison
 from .skills import list_style_skills, load_skill
@@ -517,6 +517,11 @@ WRITING_GUIDE_SPECS: dict[str, dict[str, Any]] = {
                 "process-earnedness-audit",
                 "embodied-emotion",
             ),
+            "opening-anchoring": (
+                "opening-anchoring-audit",
+                "scene-entry-audit",
+                "narrative-bridges",
+            ),
             "scene-continuity": (
                 "physical-continuity-audit",
                 "spatial-blocking",
@@ -600,4 +605,102 @@ def load_writing_guide(
         "source": "bundled-prompts",
         "available_cards": available_cards,
         "content": "\n\n---\n\n".join(sections),
+    }
+
+
+_ANCHOR_RULE_IDS = {
+    "ANCHOR001",
+    "ANCHOR002",
+    "ANCHOR003",
+    "FLOW001",
+    "HEAD001",
+    "HEAD002",
+    "OPEN002",
+    "RESET001",
+}
+_OWNERSHIP_LEAD_PATTERN = re.compile(
+    r"^[\u3000\s]*(?:我(?:的|们|公司|单位|妻子|老婆|丈夫|老公|朋友)?|她|他|周[宁某]|林[某]|陈[某]|这间|那间|[\u4e00-\u9fff]{2,3}(?:的|站|走|推|拿|说|看))"
+)
+_BARE_SETTING_CHECK = re.compile(
+    r"^[\u3000\s]*(办公室|写字楼|公司|车间|工位|会议室|病房|诊所|教室|宿舍|公寓|出租屋|客厅|厨房|书房|门店|店里)(?:在|位于|坐落|是|里|外|不大|很小|很暗|设在)"
+)
+_TIME_CUE_CHECK = re.compile(
+    r"(去年|前年|今年|上个月|上周|那年|那回|年底|年初|清晨|早上|上午|中午|下午|傍晚|晚上|夜里|深夜|次日|年会那天|年会那晚|\d+月|\d+点)"
+)
+_SETTING_CUE_CHECK = re.compile(
+    r"(办公室|写字楼|公司|医院|学校|中学|电梯|年会|酒桌|家里|公寓|病房|客厅|咖啡馆|车站)"
+)
+
+
+def _recommended_anchor_fixes(rule_ids: list[str]) -> list[str]:
+    fixes: list[str] = []
+    if "ANCHOR002" in rule_ids:
+        fixes.append("人物出场先点明与“我”的关系（如“我妻子……”），避免首段集中罗列年龄/身高/外貌规格表。")
+    if "ANCHOR001" in rule_ids:
+        fixes.append("从他人视角切入新场所时补全归属与主语（如“我公司的办公室……”），避免裸名词突兀开段。")
+    if "ANCHOR003" in rule_ids:
+        fixes.append("进入“年会那天/聚餐那晚”等事件前先交代时间坐标与家属/关键人物在场原因。")
+    if "FLOW001" in rule_ids:
+        fixes.append("将散点式速写收拢到一条连贯因果与视角动线中，切忌因“去 AI 味”而删光主语与过渡。")
+    return fixes
+
+
+def analyze_narrative_anchors(
+    text: str,
+    style: str = "fiction",
+    allow: set[str] | None = None,
+) -> dict[str, Any]:
+    """Run deterministic lint plus paragraph-level anchor and ownership diagnostics."""
+
+    report = lint_text(text, style=style, allow=allow).to_dict()
+    findings = report["findings"]
+    paragraphs: list[dict[str, Any]] = []
+    para_pattern = re.compile(r"[^\n]+(?:\n(?!\s*\n)[^\n]+)*")
+    for index, match in enumerate(para_pattern.finditer(text)):
+        start, end = match.start(), match.end()
+        para = match.group(0).strip()
+        line = text[:start].count("\n") + 1
+        para_findings = [
+            f
+            for f in findings
+            if not (f["end"] <= start or f["start"] >= end)
+        ]
+        if _BARE_SETTING_CHECK.match(para):
+            subject_anchor = "缺失归属主语（裸场所起笔）"
+        elif any(f["rule_id"] == "ANCHOR002" for f in para_findings):
+            subject_anchor = "关系后置 / 规格堆砌"
+        elif any(f["rule_id"] == "ANCHOR003" for f in para_findings):
+            subject_anchor = "缺失事件时间与在场前提"
+        elif _OWNERSHIP_LEAD_PATTERN.match(para):
+            subject_anchor = "已锚定（含明确主语/归属）"
+        else:
+            subject_anchor = "常规叙述推进"
+
+        time_match = _TIME_CUE_CHECK.search(para[:60])
+        setting_match = _SETTING_CUE_CHECK.search(para[:80])
+        paragraphs.append(
+            {
+                "index": index + 1,
+                "line": line,
+                "excerpt": para[:72] + ("…" if len(para) > 72 else ""),
+                "subject_anchor": subject_anchor,
+                "time_cue": time_match.group(1) if time_match else "未显式标出",
+                "setting_cue": setting_match.group(1) if setting_match else "承接前段/无新场景",
+                "status": "flagged" if para_findings else "ok",
+                "findings": para_findings,
+            }
+        )
+
+    anchor_rule_ids = sorted({f["rule_id"] for f in findings if f["rule_id"] in _ANCHOR_RULE_IDS})
+    flagged_count = sum(1 for item in paragraphs if item["status"] == "flagged")
+    return {
+        "lint": report,
+        "paragraphs": paragraphs,
+        "summary": {
+            "total_paragraphs": len(paragraphs),
+            "anchored_count": len(paragraphs) - flagged_count,
+            "flagged_count": flagged_count,
+            "anchor_rule_ids": anchor_rule_ids,
+            "recommended_fixes": _recommended_anchor_fixes(anchor_rule_ids),
+        },
     }

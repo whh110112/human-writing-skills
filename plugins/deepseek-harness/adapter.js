@@ -195,11 +195,11 @@ export function writingGuidance(serverName = 'human-writing') {
   return `# Human Writing for DSH
 
 Apply only to requested authored prose, rewriting, or editorial review — never to code or ordinary answers.
-Load only the needed skill (\`human-writing\`, \`fiction-craft\`, or \`longform-studio\`) and reference card, or call ${tool('get_writing_guide')} if skills are absent.
+Load only the needed skill (\`human-writing\`, \`fiction-craft\`, or \`longform-studio\`) and card, or call ${tool('get_writing_guide')} if absent.
 Respect user language, separate factual sources from style references, and never invent citations, metrics, or personal experience.
-For important drafts or rewrites, run ${tool('lint_text')} (plus ${tool('verify_protected_content')} / ${tool('verify_fidelity')} for rewrites) as deterministic evidence, not authorship proof.
-Call ${tool('open_writing_studio')} (or visit ${STUDIO_ROUTE_PATH} in DSH Web) for workspace defaults, long-form progress, lint highlights, or blind A/B review.
-For >=10,000 requested output characters/words or explicit multi-agent long-form writing, first call ${longFormGuidanceTool(serverName)}.`
+Run ${tool('lint_text')} (+ ${tool('check_narrative_anchors')} on fiction openings; ${tool('verify_protected_content')} / ${tool('verify_fidelity')} on rewrites) as evidence.
+Call ${tool('open_writing_studio')} (or visit ${STUDIO_ROUTE_PATH}) for Studio UI & blind A/B review.
+For >=10,000 requested output characters/words or explicit multi-agent long-form writing, call ${longFormGuidanceTool(serverName)}.`
 }
 
 function parseSkillMarkdown(raw, fallbackName) {

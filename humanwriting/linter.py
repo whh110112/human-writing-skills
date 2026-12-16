@@ -602,6 +602,10 @@ DYNAMIC_RULE_CATALOG = [
     ("ARG002", "tiered-connector-density", "low", "Layered logical connectors announce hierarchy more often than they add reasoning."),
     ("END001", "reflective-bookend", "medium", "A narrative exit adds reflective scenery or thematic closure after the last material change."),
     ("END002", "false-finality", "low", "A terminal pseudo-renunciation may simulate depth without changing the scene state."),
+    ("ANCHOR001", "unanchored-setting-subject", "medium", "A paragraph opens with a bare setting noun after focusing on another character; anchor whose place it is."),
+    ("ANCHOR002", "spec-sheet-character-intro", "medium", "An opening paragraph stacks character dossier attributes and/or delays the character's relationship to the narrator."),
+    ("ANCHOR003", "ungrounded-event-jump", "medium", "A paragraph jumps into a bare '[event]那天/那晚' without anchoring time or why key characters are present."),
+    ("FLOW001", "montage-chapter-opening", "medium", "Opening paragraphs stack multiple unanchored shifts and read like a disconnected montage rather than a grounded scene."),
     ("NAT001", "repeated-scene-recipe", "medium", "Narrative paragraphs repeat the same scene-entry formula."),
     ("NAT002", "vague-affect-recurrence", "medium", "Vague affect markers cluster without concrete evidence."),
     ("NAT003", "abstract-paragraph-closure", "low", "Paragraph exits repeatedly settle on abstraction instead of a changed state."),
@@ -1203,6 +1207,165 @@ def _narrative_naturalness_findings(
     return findings
 
 
+ANCHOR_SETTING_NOUNS = r"(?:办公室|写字楼|公司|车间|工位|会议室|病房|诊所|教室|宿舍|公寓|出租屋|客厅|厨房|书房|门店|店里)"
+BARE_SETTING_OPEN_PATTERN = re.compile(
+    rf"^[\u3000\s]*({ANCHOR_SETTING_NOUNS})(?:在|位于|坐落|是|里|外|不大|很小|很暗|设在)"
+)
+THIRD_PERSON_FOCUS_PATTERN = re.compile(r"她|他")
+INTRO_RELATION_ANCHOR_PATTERN = re.compile(
+    r"我(?:的)?(?:老婆|妻子|媳妇|太太|爱人|丈夫|老公|女友|男朋友|女朋友|未婚妻|未婚夫|"
+    r"妹妹|姐姐|哥哥|弟弟|同事|朋友|同学|闺蜜|死党|邻居|前妻|前夫|前任|老板|上司|领导|"
+    r"房东|搭档|师父|老师|学生|妈|爸|母亲|父亲|女儿|儿子)|"
+    r"(?:我|咱)(?:老婆|妻子|媳妇|妈|爸|姐|妹|哥|弟)"
+)
+SPEC_SHEET_CHANNEL_PATTERNS = {
+    "age": re.compile(
+        r"比我[大小].{0,4}岁|今年.{0,4}岁|芳龄|年方|"
+        r"[，,]\s*(?:二十|三十|四十|五十)[一二三四五六七八九]?[，,。]|"
+        r"(?:^|[，,])\s*[一二三四五六七八九十两]{1,3}岁"
+    ),
+    "job": re.compile(
+        r"在一所.{0,10}(?:教|工作|上班)|兼(?:任)?班主任|"
+        r"当(?:老师|护士|会计|医生|程序员|设计师|编辑|顾问|经理|销售)|"
+        r"在.{1,12}(?:公司|医院|学校|中学|小学|大学|银行|律所|事务所)(?:工作|上班|任职|教)"
+    ),
+    "height_build": re.compile(r"身高|一米[五六七八九][一二三四五六七八九零]?|\d\.\d{2}\s*米|平底鞋|高跟鞋"),
+    "hair_face": re.compile(r"头发是|长发|短发|齐肩|刘海|眉毛|眼睛|鼻梁|下巴|皮肤|素颜|瓜子脸|鹅蛋脸"),
+    "body_specs": re.compile(r"[ABCDE]\s*罩杯|胸是\s*[ABCDE]|胸围|腰围|臀围|腿也直|长腿|大长腿|锁骨"),
+}
+UNGROUNDED_EVENT_OPEN_PATTERN = re.compile(
+    r"^[\u3000\s]*(年终奖|年会|聚餐|出差|搬家|婚礼|同学会|庆功宴|酒局|团建|饭局|"
+    r"相亲|面试|开业|签约|答辩|家长会|葬礼|寿宴)(那天|那晚|那夜|那次|当天)"
+)
+EVENT_TIME_QUALIFIER_PATTERN = re.compile(
+    r"去年|前年|今年|上个月|上周|那年|那回|年底|年初|春天|夏天|秋天|冬天|\d+月|正月初|腊月"
+)
+MONTAGE_TRIGGER_RULE_IDS = frozenset({
+    "ANCHOR001",
+    "ANCHOR002",
+    "ANCHOR003",
+    "HEAD001",
+    "HEAD002",
+    "OPEN002",
+    "RESET001",
+})
+
+
+def _narrative_anchoring_findings(
+    text: str,
+    masked: str,
+    style: str,
+    allowed: set[str],
+    existing_findings: list[LintFinding] | None = None,
+) -> list[LintFinding]:
+    if style not in NARRATIVE_STYLES:
+        return []
+
+    findings: list[LintFinding] = []
+    paragraphs = _paragraph_spans(masked)
+    if not paragraphs:
+        return findings
+
+    def enabled(rule_id: str, category: str) -> bool:
+        return rule_id not in allowed and category not in allowed
+
+    def has_third_person_focus(paragraph: str) -> bool:
+        return bool(
+            THIRD_PERSON_FOCUS_PATTERN.search(paragraph)
+            or re.search(r"^[\u3000\s]*[\u4e00-\u9fff]{2,3}(?:比我|今年|在一所|身高|是|二十|三十|四十)", paragraph)
+        )
+
+    if enabled("ANCHOR002", "spec-sheet-character-intro"):
+        for index in range(min(2, len(paragraphs))):
+            start, end, para = paragraphs[index]
+            if re.match(r"^\s*#", para):
+                continue
+            channels = [name for name, pat in SPEC_SHEET_CHANNEL_PATTERNS.items() if pat.search(para)]
+            has_third_person = has_third_person_focus(para)
+            lacks_relation = not bool(INTRO_RELATION_ANCHOR_PATTERN.search(para))
+            if len(channels) >= 4 or (len(channels) >= 3 and has_third_person and lacks_relation):
+                findings.append(
+                    _finding_from_span(
+                        text,
+                        "ANCHOR002",
+                        "spec-sheet-character-intro",
+                        "medium",
+                        start,
+                        min(end, start + 140),
+                        "Opening paragraph stacks multiple character dossier traits and/or delays the relationship to the POV narrator; anchor the relationship upfront and reveal details through scene action.",
+                    )
+                )
+                break
+
+    if enabled("ANCHOR001", "unanchored-setting-subject"):
+        for index in range(1, len(paragraphs)):
+            start, end, para = paragraphs[index]
+            match = BARE_SETTING_OPEN_PATTERN.match(para)
+            if not match:
+                continue
+            setting_noun = match.group(1)
+            prev_para = paragraphs[index - 1][2]
+            if has_third_person_focus(prev_para) and setting_noun not in prev_para:
+                findings.append(
+                    _finding_from_span(
+                        text,
+                        "ANCHOR001",
+                        "unanchored-setting-subject",
+                        "medium",
+                        start,
+                        min(end, start + max(len(match.group(0)) + 18, 40)),
+                        f"Paragraph opens with bare '{setting_noun}' right after focusing on another character; anchor ownership (e.g. '我公司的{setting_noun}') so the subject switch is clear.",
+                    )
+                )
+
+    if enabled("ANCHOR003", "ungrounded-event-jump"):
+        for index in range(1, len(paragraphs)):
+            start, end, para = paragraphs[index]
+            match = UNGROUNDED_EVENT_OPEN_PATTERN.match(para)
+            if not match:
+                continue
+            event_stem = match.group(1)
+            prev_para = paragraphs[index - 1][2]
+            if not EVENT_TIME_QUALIFIER_PATTERN.search(para[:28]) and event_stem not in prev_para:
+                findings.append(
+                    _finding_from_span(
+                        text,
+                        "ANCHOR003",
+                        "ungrounded-event-jump",
+                        "medium",
+                        start,
+                        min(end, start + max(len(match.group(0)) + 20, 42)),
+                        f"Paragraph jumps straight into '{match.group(0)}' without anchoring when it happened or why key characters are present; ground time and attendance first.",
+                    )
+                )
+
+    if enabled("FLOW001", "montage-chapter-opening"):
+        opening_window_end = paragraphs[min(5, len(paragraphs) - 1)][1]
+        combined = [*(existing_findings or []), *findings]
+        triggered_opening_rules = {
+            f.rule_id
+            for f in combined
+            if f.rule_id in MONTAGE_TRIGGER_RULE_IDS and f.start < opening_window_end
+        }
+        if len(triggered_opening_rules) >= 2:
+            p0_start, p0_end, _ = paragraphs[0]
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "FLOW001",
+                    "montage-chapter-opening",
+                    "medium",
+                    p0_start,
+                    min(p0_end, p0_start + 120),
+                    "Opening paragraphs stack multiple unanchored shifts ("
+                    + ", ".join(sorted(triggered_opening_rules))
+                    + "), reading like a disconnected montage rather than a causally anchored scene.",
+                )
+            )
+
+    return findings
+
+
 def _precision_is_earned(text: str, start: int, end: int) -> bool:
     context = text[max(0, start - 60) : min(len(text), end + 60)]
     return bool(
@@ -1622,6 +1785,7 @@ def lint_text(
 
         findings.extend(_narrative_naturalness_findings(text, masked, style, allowed))
         findings.extend(_dialogue_naturalness_findings(text, masked, style, allowed))
+        findings.extend(_narrative_anchoring_findings(text, masked, style, allowed, existing_findings=findings))
 
     findings.sort(key=lambda finding: (finding.start, finding.rule_id))
     weighted = sum(SEVERITY_WEIGHT[finding.severity] for finding in findings)

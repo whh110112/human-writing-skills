@@ -21,3 +21,4 @@ Options:
 
 1. Open Antigravity **Customizations / Plugins** and confirm `human-writing` is enabled.
 2. Open the side-pane **`+` menu** or left sidebar and select **Human Writing Studio** (or ask the agent to call `open_writing_studio`).
+3. Enjoy the **Frosted Mineral Glass** UI (Light Frost & Dark Obsidian modes, bilingual **中文 / EN** switcher, live **Paragraph Anchor Map** diagnostics, long-form task board, and blind A/B ballots).
