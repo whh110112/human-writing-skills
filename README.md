@@ -686,10 +686,13 @@ python -m humanwriting.cli audit `
 ## Project Layout
 
 ```text
-humanwriting/        Python package and CLI
-skills/              reusable writing SKILLS in Markdown
-examples/            sample continuity ledgers and article briefs
-tests/               standard-library unit tests
+skills/                 3 Agent Skills (human-writing, fiction-craft, longform-studio) + references/
+humanwriting/           Python package, CLI, MCP server, bundled prompts/, and studio_app.html
+ui/studio/              Frontend source for the Frosted Glass Human Writing Studio UI
+plugins/                Native adapters for Antigravity, DeepSeek Harness (DSH), OpenCode, and Claude Code
+assets/screenshots/     Verified Studio screenshots (Light Frost, Dark Obsidian, Antigravity Aux Pane)
+examples/               Sample continuity ledgers and article briefs
+tests/                  Standard-library unit tests
 ```
 
 ## CLI Usage
