@@ -18,27 +18,27 @@ Ce dépôt réunit 3 Agent Skills modulaires, une boîte à outils Python sans d
 
 ### Human Writing Studio · Aperçu de l'interface Frosted Glass
 
-Conçue avec le système visuel **Glacial Ink & Frosted Mineral Glass** (thèmes automatiques Light Frost et Dark Obsidian, bascule **中文 / EN** intégrée, fichier autonome conforme CSP sans aucune requête externe) :
+Conçue avec le système visuel **Glacial Ink & Frosted Mineral Glass** (thèmes automatiques Light Frost et Dark Obsidian, sélecteur **8 langues (`FR / EN / 中文 / ES / PT / JA / KO / TR`)**, **8 cartes interactives par genre** mettant en avant la Fiction littéraire avec collage libre de vos textes et exemples natifs, fichier autonome conforme CSP sans aucune requête externe) :
 
 <p align="center">
-  <img src="assets/screenshots/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio Light Frost Glass : analyse lint et carte d'ancrage par paragraphe">
+  <img src="assets/screenshots/fr/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio Light Frost Glass : analyse lint et carte d'ancrage par paragraphe">
 </p>
 
 <table>
   <tr>
     <td width="64%" align="center" valign="top">
-      <img src="assets/screenshots/studio-board-dark.png" alt="DSH Web Dark Obsidian Glass : tableau de bord multi-sections"><br>
+      <img src="assets/screenshots/fr/studio-board-dark.png" alt="DSH Web Dark Obsidian Glass : tableau de bord multi-sections"><br>
       <sub><b>DSH 0.3 Web Dark Obsidian</b> : avancement du graphe DAG, délais de bail et portes d'approbation</sub>
     </td>
     <td width="36%" align="center" valign="top">
-      <img src="assets/screenshots/studio-antigravity-pane.png" alt="Antigravity MCP App : panneau latéral étroit en verre dépoli"><br>
+      <img src="assets/screenshots/fr/studio-antigravity-pane.png" alt="Antigravity MCP App : panneau latéral étroit en verre dépoli"><br>
       <sub><b>Antigravity MCP App</b> : barre latérale adaptative en verre dépoli et surlignage en ligne</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="assets/screenshots/studio-ledger-ab.png" width="920" alt="Visionneuse du registre de continuité et évaluation en double aveugle A/B">
+  <img src="assets/screenshots/fr/studio-ledger-ab.png" width="920" alt="Visionneuse du registre de continuité et évaluation en double aveugle A/B">
 </p>
 
 ### Ancrage narratif et prévention des ouvertures « en montage »
@@ -183,7 +183,7 @@ skills/                 3 Agent Skills conformes (human-writing, fiction-craft, 
 humanwriting/           Paquet Python, CLI, serveur MCP, modèles prompts/ et studio_app.html
 ui/studio/              Code source frontend de Human Writing Studio (Frosted Glass UI)
 plugins/                Adaptateurs natifs pour Antigravity, DeepSeek Harness (DSH), OpenCode et Claude Code
-assets/screenshots/     Captures vérifiées de Studio en Light Frost, Dark Obsidian et panneau latéral
+assets/screenshots/     Captures vérifiées de Studio (zh racine + sous-dossiers en/, es/, fr/, pt/)
 examples/               Registres de continuité et fiches d'exemple
 tests/                  Tests unitaires avec la bibliothèque standard
 ```

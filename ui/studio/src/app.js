@@ -3,163 +3,8 @@ import {
   applyDocumentTheme,
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps'
-
-const I18N = {
-  zh: {
-    brandTitle: 'Human Writing Studio',
-    modeMcp: 'Antigravity MCP App',
-    modeDsh: 'DSH Web 工作台',
-    modeOpencode: 'OpenCode 玻璃工作台',
-    modeWeb: 'Web Studio（玻璃工作台）',
-    refresh: '刷新工作区',
-    refreshing: '同步中…',
-    tabOverview: '工作区配置',
-    tabBoard: '长篇协作看板',
-    tabLint: '去AI审查与衔接诊断',
-    tabLedger: '设定账本与盲评',
-    overviewConfigTitle: '项目默认配置（.humanwriting.json）',
-    configActive: '已启用',
-    configUnset: '未创建',
-    defaultStyle: '默认体裁（Style）',
-    docType: '文档类型（Document Type）',
-    contextPath: '权威设定 / 账本路径（Context）',
-    allowedRules: '已放行规则（Allowlist）',
-    noAllowed: '暂无放行规则。',
-    saveDefaults: '保存默认配置',
-    savedDefaults: '已保存 .humanwriting.json 默认配置。',
-    runtimeTitle: '运行环境与长篇任务包',
-    filesCount: '文本文件',
-    rulesCount: '确定性规则',
-    skillsLabel: '内置 3 套精简 Skill 与兜底规则',
-    noPackages: '工作区暂未检测到长篇写作或审计任务包。',
-    inspectBoard: '进入看板',
-    boardEmpty: '暂未检测到长篇写作或审计包，可先调用 plan_long_form_writing 或 plan_long_form_audit 生成任务。',
-    boardTitle: '长篇分块协作看板',
-    packageDir: '任务包目录',
-    gatePassed: '已通过汇总门禁',
-    gateOpen: '审核进行中',
-    lintInputTitle: '正文输入与确定性诊断',
-    loadFile: '加载工作区文稿',
-    selectFilePlaceholder: '— 选择工作区文稿 —',
-    styleLabel: '文体风格',
-    candidateLabel: '待审草稿 / 改写文本',
-    candidatePlaceholder: '粘贴待审章节或正文……',
-    origLabel: '对照原文（可选，同步校验实体/数值/语义保真）',
-    origPlaceholder: '可选：粘贴改写前原文以核对不可变信息与核心意思……',
-    runCheck: '运行确定性诊断与锚点检查',
-    highlightsTitle: '原文诊断与段落衔接',
-    viewInline: '原文高亮',
-    viewAnchors: '段落衔接轨',
-    noFindings: '未命中确定性规则。',
-    runPromptHint: '点击左侧“运行确定性诊断与锚点检查”查看逐段诊断与标红结果。',
-    allowBtn: '+ 忽略此规则',
-    paraPrefix: '第',
-    paraSuffix: '段',
-    anchoredBadge: '衔接正常',
-    flaggedBadge: '待修锚点',
-    timeLabel: '时间锚点',
-    settingLabel: '场景锚点',
-    fixGuideTitle: '建议优先修复：',
-    ledgerTitle: '人物与世界观连续性账本',
-    confirmed: '已确认',
-    pending: '待定悬念',
-    conflicts: '冲突',
-    ledgerEmpty: '请在“工作区配置”中指定 Context 路径（如 ledger.md）以在此实时预览连续性账本。',
-    abTitle: '双盲 A/B 审校对照',
-    totalVotes: '总票数',
-    origWins: '原文胜',
-    candWins: '改写胜',
-    ties: '平局',
-    abOriginal: '原始文本（Original）',
-    abCandidate: '修订文本（Candidate）',
-    startBlind: '生成盲评 A/B 组对',
-    versionA: '版本 A（已打乱）',
-    versionB: '版本 B（已打乱）',
-    preferA: '偏好 A',
-    preferB: '偏好 B',
-    tieBtn: '两者相当',
-    insufficientBtn: '依据不足',
-    pasteNeedText: '请先加载工作区文稿或粘贴待检查文本。',
-    pasteNeedPair: '请同时填写原文与修订文本后再启动盲评。',
-  },
-  en: {
-    brandTitle: 'Human Writing Studio',
-    modeMcp: 'Antigravity MCP App',
-    modeDsh: 'DSH Web Studio',
-    modeOpencode: 'OpenCode Studio',
-    modeWeb: 'Web Studio',
-    refresh: 'Refresh',
-    refreshing: 'Syncing...',
-    tabOverview: 'Workspace',
-    tabBoard: 'Long-Form Board',
-    tabLint: 'Lint & Anchors',
-    tabLedger: 'Ledger & Blind A/B',
-    overviewConfigTitle: 'Workspace Defaults (.humanwriting.json)',
-    configActive: 'Active',
-    configUnset: 'Not Created',
-    defaultStyle: 'Default Style',
-    docType: 'Document Type',
-    contextPath: 'Authoritative Context / Ledger Path',
-    allowedRules: 'Suppressed Lint Rules',
-    noAllowed: 'No suppressed rules.',
-    saveDefaults: 'Save Defaults',
-    savedDefaults: 'Saved .humanwriting.json defaults.',
-    runtimeTitle: 'Runtime & Active Packages',
-    filesCount: 'text files',
-    rulesCount: 'deterministic rules',
-    skillsLabel: '3 Lean Skills + Built-in Fallback',
-    noPackages: 'No long-form writing or chunk-audit packages found in workspace.',
-    inspectBoard: 'Inspect Board',
-    boardEmpty: 'No long-form packages detected yet. Run plan_long_form_writing or plan_long_form_audit to start a project.',
-    boardTitle: 'Long-Form Task Board',
-    packageDir: 'Package Directory',
-    gatePassed: 'Gate Passed',
-    gateOpen: 'In Progress',
-    lintInputTitle: 'Prose Input & Diagnostics',
-    loadFile: 'Load Workspace File',
-    selectFilePlaceholder: '-- Load workspace file --',
-    styleLabel: 'Style',
-    candidateLabel: 'Candidate / Draft Text',
-    candidatePlaceholder: 'Paste draft or chapter prose to inspect...',
-    origLabel: 'Original Text (Optional — checks literals & fidelity)',
-    origPlaceholder: 'Optional: paste original text to also verify protected literals and meaning fidelity...',
-    runCheck: 'Run Lint & Anchor Check',
-    highlightsTitle: 'Highlights & Paragraph Anchors',
-    viewInline: 'Inline Highlights',
-    viewAnchors: 'Paragraph Anchor Map',
-    noFindings: 'No lint patterns matched.',
-    runPromptHint: 'Run a check to view highlighted findings and paragraph ownership.',
-    allowBtn: '+ Allow',
-    paraPrefix: 'P',
-    paraSuffix: '',
-    anchoredBadge: 'Anchored',
-    flaggedBadge: 'Needs Anchor',
-    timeLabel: 'Time cue',
-    settingLabel: 'Setting cue',
-    fixGuideTitle: 'Recommended Repairs:',
-    ledgerTitle: 'Continuity Ledger Viewer',
-    confirmed: 'Confirmed',
-    pending: 'Pending',
-    conflicts: 'Conflicts',
-    ledgerEmpty: 'Set "context" in Workspace (.humanwriting.json) to preview your continuity ledger here.',
-    abTitle: 'Blind A/B Evaluation',
-    totalVotes: 'Total',
-    origWins: 'Orig',
-    candWins: 'Rev',
-    ties: 'Tie',
-    abOriginal: 'Original',
-    abCandidate: 'Candidate',
-    startBlind: 'Start Blind A/B Pair',
-    versionA: 'Version A',
-    versionB: 'Version B',
-    preferA: 'Prefer A',
-    preferB: 'Prefer B',
-    tieBtn: 'Tie',
-    insufficientBtn: 'Insufficient Evidence',
-    pasteNeedText: 'Paste draft text or load a file first.',
-    pasteNeedPair: 'Provide both Original and Candidate texts.',
-  },
-}
+import { I18N, LANGUAGES, GENRE_SECTOR_IDS, GENRE_SECTORS } from './i18n.js'
+import { GENRE_SAMPLES, BLIND_AB_SAMPLES } from './samples.js'
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag)
@@ -212,11 +57,21 @@ function resolveRpcEndpoint() {
   return './api/rpc'
 }
 
+const SUPPORTED_LANG_CODES = new Set(LANGUAGES.map((item) => item.code))
+
 function detectInitialLang() {
   const params = new URLSearchParams(window.location.search)
-  const q = params.get('lang')
-  if (q === 'zh' || q === 'en') return q
-  return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'
+  const q = (params.get('lang') || '').toLowerCase()
+  if (SUPPORTED_LANG_CODES.has(q)) return q
+  const nav = (navigator.language || '').toLowerCase()
+  if (nav.startsWith('zh')) return 'zh'
+  if (nav.startsWith('es')) return 'es'
+  if (nav.startsWith('fr')) return 'fr'
+  if (nav.startsWith('pt')) return 'pt'
+  if (nav.startsWith('ja')) return 'ja'
+  if (nav.startsWith('ko')) return 'ko'
+  if (nav.startsWith('tr')) return 'tr'
+  return 'en'
 }
 
 function detectInitialTheme() {
@@ -318,6 +173,9 @@ class StudioBridge {
 
 const urlParams = new URLSearchParams(window.location.search)
 const initialTab = urlParams.get('tab')
+const initialStyle = urlParams.get('style') || ''
+const initialLoadSample = urlParams.get('sample') === '1'
+const initialAbSample = urlParams.get('abSample') === '1'
 
 const store = {
   lang: detectInitialLang(),
@@ -330,7 +188,8 @@ const store = {
   selectedFilePath: urlParams.get('file') || '',
   lintInput: '',
   originalInput: '',
-  lintStyle: '',
+  lintStyle: GENRE_SECTOR_IDS.includes(initialStyle) ? initialStyle : '',
+  usingSample: initialLoadSample,
   lintReport: null,
   anchorReport: null,
   statsReport: null,
@@ -348,7 +207,19 @@ const store = {
 let bridge
 
 function t(key) {
-  return (I18N[store.lang] || I18N.en)[key] || key
+  const dict = I18N[store.lang] || I18N.en
+  if (Object.prototype.hasOwnProperty.call(dict, key)) return dict[key]
+  if (Object.prototype.hasOwnProperty.call(I18N.en, key)) return I18N.en[key]
+  return key
+}
+
+function getSectorSample(lang, styleId) {
+  const dict = GENRE_SAMPLES[lang] || GENRE_SAMPLES.en
+  return dict[styleId] || dict.fiction || ''
+}
+
+function getBlindAbSample(lang) {
+  return BLIND_AB_SAMPLES[lang] || BLIND_AB_SAMPLES.en
 }
 
 function setBanner(msg) {
@@ -377,17 +248,26 @@ async function refreshState() {
         store.packageDetail = null
       }
     }
-    if (!store.lintInput && (store.selectedFilePath || state.files?.length)) {
+    if (initialLoadSample && !store.lintInput) {
+      store.lintInput = getSectorSample(store.lang, store.lintStyle)
+      store.usingSample = true
+    } else if (!store.lintInput && (store.selectedFilePath || state.files?.length)) {
       const targetFile = store.selectedFilePath || state.files.find((f) => f.endsWith('.md')) || state.files[0]
       if (targetFile) {
         try {
           const data = await bridge.callTool('studio_read_file', { path: targetFile })
           store.selectedFilePath = targetFile
           store.lintInput = data.text || ''
+          store.usingSample = false
         } catch {
           // Optional auto-preload failure does not block Studio.
         }
       }
+    }
+    if (initialAbSample && !store.abOriginal && !store.abCandidate) {
+      const ab = getBlindAbSample(store.lang)
+      store.abOriginal = ab.original
+      store.abCandidate = ab.candidate
     }
     store.banner = ''
   } catch (err) {
@@ -419,7 +299,7 @@ function formatLease(seconds) {
   if (seconds === null || seconds === undefined) return ''
   const mins = Math.floor(seconds / 60)
   const secs = seconds % 60
-  return store.lang === 'zh' ? `剩余 ${mins}分${secs}秒` : `${mins}m ${secs}s left`
+  return `${t('leasePrefix')}${mins}${t('leaseMin')}${secs}${t('leaseSec')}`.trim()
 }
 
 function statusPillClass(status) {
@@ -428,6 +308,20 @@ function statusPillClass(status) {
   if (status === 'revise' || status === 'expired') return 'pill pill-warn'
   if (status === 'blocked' || status === 'error') return 'pill pill-danger'
   return 'pill'
+}
+
+function statusLabelText(status) {
+  const map = {
+    ready: t('statusReady'),
+    revise: t('statusRevise'),
+    blocked: t('statusBlocked'),
+    claimed: t('statusClaimed'),
+    submitted: t('statusSubmitted'),
+    pending: t('statusPending'),
+    approved: t('statusApproved'),
+    pass: t('statusPass'),
+  }
+  return map[status] || status
 }
 
 function renderOverviewTab() {
@@ -611,7 +505,7 @@ function renderBoardTab() {
             ? el('span', { className: 'pill pill-warn', textContent: formatLease(task.lease_remaining_seconds) })
             : null,
           task.revisions ? el('span', { className: 'pill', textContent: `rev ${task.revisions}` }) : null,
-          el('span', { className: statusPillClass(statusLabel), textContent: statusLabel }),
+          el('span', { className: statusPillClass(statusLabel), textContent: statusLabelText(statusLabel) }),
         ]),
       ]),
       task.dependency_error ? el('div', { className: 'muted', textContent: task.dependency_error }) : null,
@@ -673,7 +567,12 @@ function renderAnchorMap() {
     return el('div', { className: 'muted', textContent: t('runPromptHint') })
   }
 
-  const fixes = anchorData.summary?.recommended_fixes || []
+  const fixDict = t('fixAdvice') || {}
+  const fixCodes = anchorData.summary?.recommended_fix_codes || []
+  const fixes = fixCodes.length
+    ? fixCodes.map((code) => fixDict[code] || code)
+    : anchorData.summary?.recommended_fixes || []
+
   const fixPanel = fixes.length
     ? el('div', { className: 'fix-box' }, [
         el('strong', { textContent: t('fixGuideTitle') }),
@@ -685,15 +584,23 @@ function renderAnchorMap() {
       ])
     : null
 
+  const anchorLabels = t('anchorLabels') || {}
   const rows = anchorData.paragraphs.map((p) => {
     const flagged = p.status === 'flagged'
+    const anchorText = (p.anchor_code && anchorLabels[p.anchor_code]) || p.subject_anchor
+    const settingText = p.setting_cue_raw !== undefined
+      ? (p.setting_cue_raw || t('settingInherited'))
+      : p.setting_cue
+    const timeText = p.time_cue_raw !== undefined
+      ? (p.time_cue_raw || t('timeUnmarked'))
+      : p.time_cue
     return el('div', { className: flagged ? 'anchor-row anchor-row-flagged' : 'anchor-row' }, [
       el('div', { className: 'task-head' }, [
         el('span', { className: 'task-id', textContent: `${t('paraPrefix')}${p.index}${t('paraSuffix')} L${p.line}` }),
         el('div', { className: 'metric-strip' }, [
-          el('span', { className: flagged ? 'pill pill-warn' : 'pill pill-ok', textContent: p.subject_anchor }),
-          el('span', { className: 'pill', textContent: `${t('settingLabel')}: ${p.setting_cue}` }),
-          el('span', { className: 'pill', textContent: `${t('timeLabel')}: ${p.time_cue}` }),
+          el('span', { className: flagged ? 'pill pill-warn' : 'pill pill-ok', textContent: anchorText }),
+          el('span', { className: 'pill', textContent: `${t('settingLabel')}: ${settingText}` }),
+          el('span', { className: 'pill', textContent: `${t('timeLabel')}: ${timeText}` }),
         ]),
       ]),
       el('div', { className: 'anchor-excerpt', textContent: p.excerpt }),
@@ -750,7 +657,67 @@ async function executeLintCheck() {
 
 function renderLintTab() {
   const files = store.state?.files || []
-  const styles = ['general', ...(store.state?.styles || [])]
+  const sectorMap = GENRE_SECTORS[store.lang] || GENRE_SECTORS.en
+  const activeStyle = store.lintStyle || store.state?.config?.style || 'fiction'
+  const extraStyles = (store.state?.styles || []).filter((s) => !GENRE_SECTOR_IDS.includes(s))
+  const styles = [...GENRE_SECTOR_IDS, ...extraStyles]
+
+  const sectorDeck = el('div', { className: 'card sector-deck' }, [
+    el('div', { className: 'card-title' }, [
+      el('span', { textContent: t('sectorDeckTitle') }),
+      el('div', { className: 'row-actions' }, [
+        el('button', {
+          className: 'btn btn-sm btn-primary',
+          textContent: t('loadSampleBtn'),
+          onClick: async () => {
+            store.lintInput = getSectorSample(store.lang, activeStyle)
+            store.usingSample = true
+            await executeLintCheck()
+          },
+        }),
+        el('button', {
+          className: 'btn btn-sm',
+          textContent: t('clearPasteBtn'),
+          onClick: () => {
+            store.lintInput = ''
+            store.usingSample = false
+            store.lintReport = null
+            store.anchorReport = null
+            store.statsReport = null
+            store.banner = ''
+            render()
+          },
+        }),
+      ]),
+    ]),
+    el(
+      'div',
+      { className: 'sector-grid', role: 'group', 'aria-label': t('sectorDeckTitle') },
+      GENRE_SECTOR_IDS.map((id) => {
+        const meta = sectorMap[id] || { title: id, desc: '' }
+        const pressed = activeStyle === id
+        return el('button', {
+          className: 'sector-card',
+          type: 'button',
+          'aria-pressed': String(pressed),
+          'data-sector': id,
+          onClick: async () => {
+            store.lintStyle = id
+            if (store.usingSample || !store.lintInput.trim()) {
+              store.lintInput = getSectorSample(store.lang, id)
+              store.usingSample = true
+              await executeLintCheck()
+            } else {
+              await executeLintCheck()
+            }
+          },
+        }, [
+          el('span', { className: 'sector-card-title', textContent: meta.title }),
+          el('span', { className: 'sector-card-desc', textContent: meta.desc }),
+        ])
+      }),
+    ),
+  ])
 
   const filePicker = el(
     'select',
@@ -761,6 +728,7 @@ function renderLintTab() {
           store.selectedFilePath = ev.target.value
           const data = await bridge.callTool('studio_read_file', { path: ev.target.value })
           store.lintInput = data.text || ''
+          store.usingSample = false
           await executeLintCheck()
         } catch (err) {
           setBanner(err.message)
@@ -778,9 +746,16 @@ function renderLintTab() {
     {
       onChange: (ev) => {
         store.lintStyle = ev.target.value
+        render()
       },
     },
-    styles.map((s) => el('option', { value: s, textContent: s, selected: (store.lintStyle || 'fiction') === s })),
+    styles.map((s) =>
+      el('option', {
+        value: s,
+        textContent: sectorMap[s]?.title ? `${sectorMap[s].title} (${s})` : s,
+        selected: activeStyle === s,
+      }),
+    ),
   )
 
   const draftArea = el('textarea', {
@@ -788,6 +763,7 @@ function renderLintTab() {
     placeholder: t('candidatePlaceholder'),
     onInput: (ev) => {
       store.lintInput = ev.target.value
+      store.usingSample = false
     },
   })
   draftArea.value = store.lintInput
@@ -834,9 +810,9 @@ function renderLintTab() {
     ? el('div', { className: 'metric-strip', style: 'margin-top:10px' }, [
         el('span', {
           className: store.protectionReport?.ok ? 'pill pill-ok' : 'pill pill-danger',
-          textContent: `Literals ${store.protectionReport?.ok ? 'PASS' : 'CHECK'}`,
+          textContent: `${t('literalsLabel')} ${store.protectionReport?.ok ? t('statusPass') : 'CHECK'}`,
         }),
-        el('span', { className: 'pill pill-accent', textContent: `Fidelity ${store.fidelityReport.status}` }),
+        el('span', { className: 'pill pill-accent', textContent: `${t('fidelityLabel')} ${store.fidelityReport.status}` }),
       ])
     : null
 
@@ -866,7 +842,7 @@ function renderLintTab() {
     scorePills.push(
       el('span', {
         className: findings.length ? 'pill pill-warn' : 'pill pill-ok',
-        textContent: `Score ${store.lintReport.score} (${store.lintReport.label})`,
+        textContent: `${t('scoreWord')} ${store.lintReport.score} (${store.lintReport.label})`,
       }),
     )
   }
@@ -887,27 +863,34 @@ function renderLintTab() {
     )
   }
 
-  return el('div', { className: 'panel-grid' }, [
-    el('div', { className: 'card' }, [
-      el('div', { className: 'card-title' }, [el('span', { textContent: t('lintInputTitle') })]),
-      el('div', { className: 'field' }, [el('label', { textContent: t('loadFile') }), filePicker]),
-      el('div', { className: 'field' }, [el('label', { textContent: t('styleLabel') }), stylePicker]),
-      el('div', { className: 'field' }, [el('label', { textContent: t('candidateLabel') }), draftArea]),
-      el('div', { className: 'field' }, [el('label', { textContent: t('origLabel') }), origArea]),
-      el('div', { className: 'row-actions' }, [
-        el('button', { className: 'btn btn-primary', textContent: t('runCheck'), onClick: executeLintCheck }),
+  return el('div', {}, [
+    sectorDeck,
+    el('div', { className: 'panel-grid' }, [
+      el('div', { className: 'card' }, [
+        el('div', { className: 'card-title' }, [el('span', { textContent: t('lintInputTitle') })]),
+        el('div', { className: 'field' }, [el('label', { textContent: t('loadFile') }), filePicker]),
+        el('div', { className: 'field' }, [el('label', { textContent: t('styleLabel') }), stylePicker]),
+        el('div', { className: 'field' }, [
+          el('label', { textContent: t('candidateLabel') }),
+          draftArea,
+          el('div', { className: 'paste-hint-bar', textContent: t('pasteHint') }),
+        ]),
+        el('div', { className: 'field' }, [el('label', { textContent: t('origLabel') }), origArea]),
+        el('div', { className: 'row-actions' }, [
+          el('button', { className: 'btn btn-primary', textContent: t('runCheck'), onClick: executeLintCheck }),
+        ]),
+        fidelityBox,
       ]),
-      fidelityBox,
-    ]),
-    el('div', { className: 'card' }, [
-      el('div', { className: 'card-title' }, [
-        el('span', { textContent: `${t('highlightsTitle')} (${findings.length})` }),
-        el('div', { className: 'row-actions' }, [...scorePills, viewToggle]),
+      el('div', { className: 'card' }, [
+        el('div', { className: 'card-title' }, [
+          el('span', { textContent: `${t('highlightsTitle')} (${findings.length})` }),
+          el('div', { className: 'row-actions' }, [...scorePills, viewToggle]),
+        ]),
+        store.lintView === 'anchors'
+          ? renderAnchorMap()
+          : renderHighlightedText(store.lintInput, findings),
+        el('div', { className: 'task-list', style: 'margin-top:12px' }, findingsList),
       ]),
-      store.lintView === 'anchors'
-        ? renderAnchorMap()
-        : renderHighlightedText(store.lintInput, findings),
-      el('div', { className: 'task-list', style: 'margin-top:12px' }, findingsList),
     ]),
   ])
 }
@@ -1006,27 +989,41 @@ function renderLedgerTab() {
     ]),
     el('div', { className: 'field' }, [el('label', { textContent: t('abOriginal') }), abOrig]),
     el('div', { className: 'field' }, [el('label', { textContent: t('abCandidate') }), abCand]),
-    el('button', {
-      className: 'btn btn-primary',
-      textContent: t('startBlind'),
-      onClick: async () => {
-        if (!store.abOriginal.trim() || !store.abCandidate.trim()) {
-          setBanner(t('pasteNeedPair'))
-          return
-        }
-        try {
+    el('div', { className: 'row-actions' }, [
+      el('button', {
+        className: 'btn btn-primary',
+        textContent: t('startBlind'),
+        onClick: async () => {
+          if (!store.abOriginal.trim() || !store.abCandidate.trim()) {
+            setBanner(t('pasteNeedPair'))
+            return
+          }
+          try {
+            store.abReveal = null
+            store.abComparison = await bridge.callTool('studio_blind_compare', {
+              original_text: store.abOriginal,
+              candidate_text: store.abCandidate,
+              style: store.lintStyle || store.state?.config?.style || 'fiction',
+            })
+            render()
+          } catch (err) {
+            setBanner(err.message)
+          }
+        },
+      }),
+      el('button', {
+        className: 'btn',
+        textContent: t('loadAbSampleBtn'),
+        onClick: () => {
+          const ab = getBlindAbSample(store.lang)
+          store.abOriginal = ab.original
+          store.abCandidate = ab.candidate
+          store.abComparison = null
           store.abReveal = null
-          store.abComparison = await bridge.callTool('studio_blind_compare', {
-            original_text: store.abOriginal,
-            candidate_text: store.abCandidate,
-            style: store.state?.config?.style || 'fiction',
-          })
           render()
-        } catch (err) {
-          setBanner(err.message)
-        }
-      },
-    }),
+        },
+      }),
+    ]),
     voteBar,
     revealBanner,
   ])
@@ -1039,26 +1036,51 @@ function render() {
   if (!root) return
   root.replaceChildren()
 
+  const langSelect = el(
+    'select',
+    {
+      className: 'lang-select',
+      'aria-label': 'Language',
+      onChange: async (ev) => {
+        store.lang = ev.target.value
+        if (store.usingSample) {
+          store.lintInput = getSectorSample(store.lang, store.lintStyle || 'fiction')
+        }
+        if (initialAbSample || (store.abOriginal && store.abCandidate && Object.values(BLIND_AB_SAMPLES).some((pair) => pair.original === store.abOriginal))) {
+          const ab = getBlindAbSample(store.lang)
+          store.abOriginal = ab.original
+          store.abCandidate = ab.candidate
+        }
+        render()
+        if (store.usingSample && store.lintInput.trim()) {
+          await executeLintCheck()
+        }
+      },
+    },
+    LANGUAGES.map((item) =>
+      el('option', {
+        value: item.code,
+        textContent: item.label,
+        selected: store.lang === item.code,
+      }),
+    ),
+  )
+
   const header = el('header', { className: 'studio-header glass-panel' }, [
     el('div', { className: 'brand-row' }, [
       el('span', { className: 'brand-mark' }, [brandIcon()]),
       el('h1', { className: 'brand-title', textContent: t('brandTitle') }),
       el('span', { className: 'pill pill-accent', textContent: t(bridge.modeKey) }),
       store.state?.root_name ? el('span', { className: 'pill', textContent: store.state.root_name }) : null,
-      store.state?.config?.style ? el('span', { className: 'pill pill-ok', textContent: store.state.config.style }) : null,
+      (store.lintStyle || store.state?.config?.style)
+        ? el('span', { className: 'pill pill-ok', textContent: store.lintStyle || store.state?.config?.style })
+        : null,
     ]),
     el('div', { className: 'header-controls' }, [
+      langSelect,
       el('button', {
         className: 'btn btn-sm',
-        textContent: store.lang === 'zh' ? 'EN' : '中文',
-        onClick: () => {
-          store.lang = store.lang === 'zh' ? 'en' : 'zh'
-          render()
-        },
-      }),
-      el('button', {
-        className: 'btn btn-sm',
-        textContent: store.theme === 'dark' ? 'Light Frost' : 'Dark Obsidian',
+        textContent: store.theme === 'dark' ? t('themeLight') : t('themeDark'),
         onClick: () => {
           store.theme = store.theme === 'dark' ? 'light' : 'dark'
           applyThemeAttr(store.theme)
