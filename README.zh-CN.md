@@ -645,10 +645,13 @@ python -m humanwriting.cli audit `
 ## 项目结构
 
 ```text
-humanwriting/        Python 包和 CLI
-skills/              可复用 Markdown 写作 SKILLS
-examples/            剧情账本、文章 brief 示例
-tests/               标准库单元测试
+skills/                 3 个标准 Agent Skills（human-writing / fiction-craft / longform-studio）与 references/
+humanwriting/           零依赖 Python 包、CLI、MCP 服务、内置 prompts/ 模板与 studio_app.html
+ui/studio/              Human Writing Studio 透明毛玻璃界面源码
+plugins/                Antigravity、DeepSeek Harness (DSH)、OpenCode 与 Claude Code 插件适配
+assets/screenshots/     Light Frost、Dark Obsidian 与窄侧边栏等实机截图
+examples/               剧情账本与文章 brief 示例
+tests/                  标准库单元测试
 ```
 
 ## 常用命令
