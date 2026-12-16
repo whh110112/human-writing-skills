@@ -330,6 +330,51 @@ class McpStudioTests(unittest.TestCase):
                 server.server_close()
                 thread.join(timeout=5)
 
+    def test_multilingual_anchor_codes_and_studio_i18n_sectors(self):
+        from humanwriting.mcp_server import load_studio_html
+        from humanwriting.studio import analyze_narrative_anchors
+
+        en_text = (
+            "Clara was twenty-eight, teaching literature at a middle school. Her height was 1.66 meters, "
+            "straight black hair, cup C, always wearing flat shoes.\n\n"
+            "The office was on the seventeenth floor of an old tower.\n\n"
+            "At the annual banquet, the manager led the first toast."
+        )
+        fr_text = (
+            "Camille avait vingt-huit ans et enseignait les lettres dans un collège. Elle mesurait 1,66 mètre, "
+            "cheveux noirs et raides, bonnet C, toujours en chaussures plates.\n\n"
+            "Le bureau se trouvait au dix-septième étage d'une vieille tour.\n\n"
+            "Le soir du banquet annuel, le directeur porta le premier toast."
+        )
+        for lang, sample in (("en", en_text), ("fr", fr_text)):
+            with self.subTest(lang=lang):
+                res = analyze_narrative_anchors(sample, style="fiction")
+                codes = [p["anchor_code"] for p in res["paragraphs"]]
+                self.assertEqual(codes, ["spec_sheet_intro", "bare_setting", "ungrounded_event"])
+                self.assertTrue(
+                    {"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"} <= set(res["summary"]["recommended_fix_codes"])
+                )
+                for para in res["paragraphs"]:
+                    self.assertIn("setting_cue_raw", para)
+                    self.assertIn("time_cue_raw", para)
+
+        html = load_studio_html()
+        for lang_code in ('"zh"', '"en"', '"es"', '"fr"', '"pt"', '"ja"', '"ko"', '"tr"'):
+            self.assertIn(lang_code, html)
+        for sector_id in (
+            "fiction",
+            "webnovel",
+            "news-report",
+            "academic-paper",
+            "formal-document",
+            "argumentative",
+            "self-media",
+            "general",
+        ):
+            self.assertIn(sector_id, html)
+        self.assertNotIn("<script src=", html)
+        self.assertNotIn("<link href=", html)
+
 
 if __name__ == "__main__":
     unittest.main()

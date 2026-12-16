@@ -10,36 +10,36 @@ writing style unification, character consistency review, and the **Frosted Miner
 
 ### Human Writing Studio · Frosted Glass UI Showcase
 
-Built with a **Glacial Ink & Frosted Mineral Glass** design system (automatic Light Frost & Dark Obsidian modes, inline **中文 / EN** switcher, zero external CDN links, strict MCP App CSP compliance):
+Built with a **Glacial Ink & Frosted Mineral Glass** design system (automatic Light Frost & Dark Obsidian modes, **8-language UI switcher (`EN / 中文 / ES / FR / PT / JA / KO / TR`)**, **8 interactive Genre Sector Cards** showcasing Literary Fiction with native localized examples & free-paste diagnostics, zero external CDN links, strict MCP App CSP compliance):
 
 <p align="center">
-  <img src="assets/screenshots/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio Light Frost Glass: Lint and Paragraph Anchor Map">
+  <img src="assets/screenshots/en/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio Light Frost Glass: Lint and Paragraph Anchor Map">
 </p>
 
 <table>
   <tr>
     <td width="64%" align="center" valign="top">
-      <img src="assets/screenshots/studio-board-dark.png" alt="DSH Web Dark Obsidian Glass: Long-Form Collaboration Board"><br>
+      <img src="assets/screenshots/en/studio-board-dark.png" alt="DSH Web Dark Obsidian Glass: Long-Form Collaboration Board"><br>
       <sub><b>DSH 0.3 Web Dark Obsidian</b>: Live DAG progress bar, lease countdowns, and task gates</sub>
     </td>
     <td width="36%" align="center" valign="top">
-      <img src="assets/screenshots/studio-antigravity-pane.png" alt="Antigravity MCP App Narrow Side Pane Frosted View"><br>
+      <img src="assets/screenshots/en/studio-antigravity-pane.png" alt="Antigravity MCP App Narrow Side Pane Frosted View"><br>
       <sub><b>Antigravity MCP App Aux Pane</b>: Responsive frosted stack and inline lint highlights</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="assets/screenshots/studio-ledger-ab.png" width="920" alt="Continuity Ledger Viewer and Blind A/B Evaluation">
+  <img src="assets/screenshots/en/studio-ledger-ab.png" width="920" alt="Continuity Ledger Viewer and Blind A/B Evaluation">
 </p>
 
 ### Narrative Anchoring & Anti-Montage Diagnostics
 
 Aggressive de-AI editing can accidentally strip grammatical subjects and turn chapter openings into disconnected sketch cards. Both [opening-anchoring.md](skills/fiction-craft/references/opening-anchoring.md), the linter, and the `check_narrative_anchors` MCP tool now enforce:
 
-- `ANCHOR001` (Bare setting ownership): flags paragraphs opening on an unowned location (`办公室在…`) right after focusing on another character.
-- `ANCHOR002` (Spec-sheet character intro): flags opening paragraphs stacking 4+ dossier attributes while delaying the character's relationship to `"我"`.
-- `ANCHOR003` (Ungrounded event jump): flags bare `[event]那天` jumps lacking temporal coordinates or explanation for why key companions are present.
+- `ANCHOR001` (Bare setting ownership): flags paragraphs opening on an unowned location (`"The office was on the seventeenth floor..."`) right after focusing on another character.
+- `ANCHOR002` (Spec-sheet character intro): flags opening paragraphs stacking 4+ dossier attributes while delaying the character's relationship to the narrator (`"my wife / partner"`).
+- `ANCHOR003` (Ungrounded event jump): flags bare event openers (`"At the annual banquet..."`) lacking temporal coordinates (`"Last winter's..."`) or explanation for why key companions are present.
 - `FLOW001` (Montage chapter opening): flags multiple stacked anchoring gaps across opening beats before they flatten narrative flow.
 
 [![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
@@ -690,7 +690,7 @@ skills/                 3 Agent Skills (human-writing, fiction-craft, longform-s
 humanwriting/           Python package, CLI, MCP server, bundled prompts/, and studio_app.html
 ui/studio/              Frontend source for the Frosted Glass Human Writing Studio UI
 plugins/                Native adapters for Antigravity, DeepSeek Harness (DSH), OpenCode, and Claude Code
-assets/screenshots/     Verified Studio screenshots (Light Frost, Dark Obsidian, Antigravity Aux Pane)
+assets/screenshots/     Verified Studio screenshots (zh root + en/, es/, fr/, pt/ locales)
 examples/               Sample continuity ledgers and article briefs
 tests/                  Standard-library unit tests
 ```

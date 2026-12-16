@@ -18,7 +18,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 
 ### Human Writing Studio · 透明毛玻璃工作台实机预览
 
-采用 **Glacial Ink & Frosted Mineral Glass** 视觉体系（自动适配系统浅色冰霜 / 深色黑曜石双玻璃模式，内置 **中文 / EN** 切换与零外链 CSP 安全单文件打包）：
+采用 **Glacial Ink & Frosted Mineral Glass** 视觉体系（自动适配系统浅色冰霜 / 深色黑曜石双玻璃模式，内置 **中/英/西/法/葡/日/韩/土 8 语界面切换** 与 **8 大写作体裁卡片切换**——默认展示小说板块并支持自由粘贴多语言文本即时诊断，零外链 CSP 安全单文件打包）：
 
 <p align="center">
   <img src="assets/screenshots/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio 浅色冰霜玻璃：去AI审查与段落衔接轨（ANCHOR001-003 / FLOW001）">
@@ -649,7 +649,7 @@ skills/                 3 个标准 Agent Skills（human-writing / fiction-craft
 humanwriting/           零依赖 Python 包、CLI、MCP 服务、内置 prompts/ 模板与 studio_app.html
 ui/studio/              Human Writing Studio 透明毛玻璃界面源码
 plugins/                Antigravity、DeepSeek Harness (DSH)、OpenCode 与 Claude Code 插件适配
-assets/screenshots/     Light Frost、Dark Obsidian 与窄侧边栏等实机截图
+assets/screenshots/     Light Frost、Dark Obsidian 与窄侧边栏等实机截图（含 en/、es/、fr/、pt/ 多语言目录）
 examples/               剧情账本与文章 brief 示例
 tests/                  标准库单元测试
 ```
