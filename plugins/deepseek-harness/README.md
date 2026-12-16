@@ -35,7 +35,7 @@ dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.4.0
 
 - **On-demand tool loading (`toolLoading: 'on-demand'`, `mcpProfile: 'agent'`)**: avoids dumping prompt-compiler schemas into every turn.
 - **Native `ctx.skills` registration**: exposes `human-writing`, `fiction-craft`, and `longform-studio` directly through `@deepseek-ai/dsh-skill`.
-- **Human Writing Studio (`/plugins/human-writing`)**: when `@deepseek-ai/dsh-host-webserver` is active, mounts a live web dashboard for `.humanwriting.json` defaults, long-form task progress, lint highlights, continuity ledgers, and blind A/B voting.
+- **Human Writing Studio (`/plugins/human-writing`)**: when `@deepseek-ai/dsh-host-webserver` is active, mounts a live **Frosted Mineral Glass** dashboard (Light Frost & Dark Obsidian themes, **中文 / EN** toggle) for `.humanwriting.json` defaults, long-form task progress, inline lint highlights + **Paragraph Anchor Map**, continuity ledgers, and blind A/B voting. CLI/Desktop users can also launch the browser Studio directly via `python -m humanwriting.mcp_server --http --open --root .`.
 
 The npm package manifest lives at the repository root. The adapter subfolder is
 private and is not a standalone npm package. No npm publication is claimed.

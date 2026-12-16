@@ -30,7 +30,7 @@ dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.4.0
 
 - **按需工具加载（`toolLoading: 'on-demand'`、`mcpProfile: 'agent'`）**：大幅降低每轮对话的系统上下文占用。
 - **原生 `ctx.skills` 注册**：通过 `@deepseek-ai/dsh-skill` 自动注册 `human-writing`、`fiction-craft`、`longform-studio` 三个精简 Skill。
-- **Human Writing Studio 运行页（`/plugins/human-writing`）**：通过 `@deepseek-ai/dsh-host-webserver` 挂载实时交互界面，支持配置 `.humanwriting.json`、查看长篇 DAG 进度与租约、高亮 Lint 命中片段、浏览连续性账本与开展盲评 A/B 投票。
+- **Human Writing Studio 运行页（`/plugins/human-writing`）**：通过 `@deepseek-ai/dsh-host-webserver` 挂载全新 **Frosted Mineral Glass（透明毛玻璃）** 交互工作台（支持浅色冰霜 / 深色黑曜石双模式与中英文切换），提供 `.humanwriting.json` 配置、长篇 DAG 进度与租约、Lint 标红与**段落衔接轨（Paragraph Anchor Map）**、连续性账本与盲评 A/B 投票。DSH CLI / Desktop 也可运行 `python -m humanwriting.mcp_server --http --open --root .` 自动弹开浏览器工作台。
 
 真正可分发的 package.json 在仓库根目录；本适配子目录为 private，不单独发布。
 当前分发渠道为 GitHub Release，不声称已经发布 npm 包。

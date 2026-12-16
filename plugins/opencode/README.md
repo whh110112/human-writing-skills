@@ -1,6 +1,6 @@
 # Human Writing for OpenCode
 
-Use either **Skills only** (`npx skills add`) or the **standalone MCP plugin** (`opencode.json`). You do not need to install both: the MCP server includes `get_writing_guide`, `lint_text`, fidelity checks, long-form task queues, and the local Studio backend.
+Use either **Skills only** (`npx skills add`) or the **standalone MCP plugin** (`opencode.json`). You do not need to install both: the MCP server includes `get_writing_guide`, `lint_text`, `check_narrative_anchors`, fidelity checks, long-form task queues, and the local **Frosted Mineral Glass Studio** backend.
 
 ## Option A: Skills Only (Zero Python / No MCP)
 
@@ -31,10 +31,10 @@ If you prefer a pre-installed Python environment instead of `uvx`:
 ## UI Display in OpenCode
 
 - OpenCode TUI / CLI does **not** render embedded MCP App (`ui://`) iframes inside the terminal.
-- To open **Human Writing Studio** alongside OpenCode in your browser (workspace config, long-form DAG board, lint highlights, ledger viewer, blind A/B evaluation), run:
+- To open **Human Writing Studio** (Frosted Mineral Glass UI with Light/Dark themes, **中文 / EN** switch, Paragraph Anchor Map, DAG Board, and Blind A/B review) in your default browser right alongside OpenCode, run:
 
 ```powershell
-uvx --from human-writing-skills human-writing-mcp --http --root .
+uvx --from human-writing-skills human-writing-mcp --http --open --root .
 ```
 
-Then open `http://127.0.0.1:8765/studio`. (OpenCode v2.2.0+ also has an experimental desktop plugin surface `./gui-experimental`, while standard CLI/TUI workflows use the browser Studio URL above.)
+This automatically opens `http://127.0.0.1:8765/studio`. (OpenCode v2.2.0+ also has an experimental desktop plugin surface `./gui-experimental`, while standard CLI/TUI workflows use the browser Studio URL above.)

@@ -559,6 +559,23 @@ class LinterTests(unittest.TestCase):
         connector_only = lint_text("不仅如此，更重要的是证据仍未补全。", style="argumentative")
         self.assertNotIn("STR001", {f.rule_id for f in connector_only.findings})
 
+    def test_narrative_anchoring_rules_catch_unanchored_montage_and_spare_grounded_openings(self):
+        unanchored = (
+            "林岚比我小四岁，二十七，在一所医院当护士，兼带规培生。身高一米六五，长发及腰，头发是黑的直的，腿也直，从不穿高跟鞋。\n\n"
+            "办公室在城东老写字楼的十四层，玻璃幕墙外落着灰。九点刷脸进门。\n\n"
+            "庆功宴那天部门经理带头敬酒，拍着我的肩膀起哄，说陈默你小子走了什么大运。"
+        )
+        rules = {f.rule_id for f in lint_text(unanchored, style="fiction").findings}
+        self.assertTrue({"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"} <= rules, f"Unexpected rules: {rules}")
+
+        grounded = (
+            "我妻子林岚比我小四岁，在三院带规培生。\n\n"
+            "我公司的办公室在城东老写字楼的十四层，夜里加班下来工牌都歪在领口。\n\n"
+            "去年年底项目拿奖，公司头回破例允许带家属，林岚第一次陪我赴庆功宴，经理喝上头拍着我的肩膀起哄。"
+        )
+        grounded_rules = {f.rule_id for f in lint_text(grounded, style="fiction").findings}
+        self.assertFalse(grounded_rules & {"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"}, f"False positives: {grounded_rules}")
+
 
 if __name__ == "__main__":
     unittest.main()
