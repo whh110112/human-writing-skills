@@ -15,7 +15,7 @@
 安装包自带本项目 Python 核心、精简技能与 Studio UI，不需要额外 pip 安装 `human-writing-skills`。
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.5.0/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
 ```
 
 桌面版把 `web` 换成 `desktop`，安装后重启对应 profile。插件会自动探测 `.venv`/`venv` 及 `python3`/`python`；
@@ -23,14 +23,14 @@ dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/r
 也可安装仓库根目录的固定标签：
 
 ```powershell
-dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.5.0
+dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.6.0
 ```
 
 ### DSH 0.3 新增能力
 
 - **按需工具加载（`toolLoading: 'on-demand'`、`mcpProfile: 'agent'`）**：大幅降低每轮对话的系统上下文占用。
 - **原生 `ctx.skills` 注册**：通过 `@deepseek-ai/dsh-skill` 自动注册 `human-writing`、`fiction-craft`、`longform-studio` 三个精简 Skill。
-- **Human Writing Studio 运行页（`/plugins/human-writing`）**：通过 `@deepseek-ai/dsh-host-webserver` 挂载全新 **Frosted Mineral Glass（透明毛玻璃）** 交互工作台（支持浅色冰霜 / 深色黑曜石双模式与中英文切换），提供 `.humanwriting.json` 配置、长篇 DAG 进度与租约、Lint 标红与**段落衔接轨（Paragraph Anchor Map）**、连续性账本与盲评 A/B 投票。DSH CLI / Desktop 也可运行 `python -m humanwriting.mcp_server --http --open --root .` 自动弹开浏览器工作台。
+- **Human Writing Studio 运行页（`/plugins/human-writing`）**：通过 `@deepseek-ai/dsh-host-webserver` 挂载全新 **Frosted Mineral Glass（透明毛玻璃）** 交互工作台（支持浅色冰霜 / 深色黑曜石双模式、**8 语界面切换**与**8 大写作体裁卡片**，支持范文加载与自由粘贴），提供 `.humanwriting.json` 配置、长篇 DAG 进度与租约、Lint 标红与**段落衔接轨（Paragraph Anchor Map）**、连续性账本与盲评 A/B 投票。DSH CLI / Desktop 也可运行 `python -m humanwriting.mcp_server --http --open --root .` 自动弹开浏览器工作台。
 
 真正可分发的 package.json 在仓库根目录；本适配子目录为 private，不单独发布。
 当前分发渠道为 GitHub Release，不声称已经发布 npm 包。

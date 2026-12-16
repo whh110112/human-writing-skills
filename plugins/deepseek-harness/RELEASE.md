@@ -1,9 +1,10 @@
-DSH Writing Plugin 0.5.0 bundles Human Writing core 0.19.0, 3 lean Agent Skills, narrative-anchoring lint/MCP diagnostics, and the Frosted Mineral Glass Human Writing Studio UI.
+DSH Writing Plugin 0.6.0 bundles Human Writing core 0.20.0, 3 lean Agent Skills, multilingual narrative-anchoring diagnostics, and the 8-language / 8-sector Frosted Mineral Glass Human Writing Studio UI.
 
-## What's New in 0.5.0 / Core 0.19.0
+## What's New in 0.6.0 / Core 0.20.0
 
-- **Narrative Anchoring & Anti-Montage Rules (`ANCHOR001`–`ANCHOR003`, `FLOW001`)**: flags bare subjectless setting opens (`办公室在…`), opening character spec-sheet dumps with delayed relationship anchors, and ungrounded `[event]那天` jumps across `lint_text` and the new `check_narrative_anchors` MCP tool.
-- **Glacial Ink & Frosted Mineral Glass Studio UI**: redesigned `/plugins/human-writing` (DSH Web) and browser Studio (`--http --open`) with layered frosted glass (`backdrop-filter`), Light Frost & Dark Obsidian themes, inline **中文 / EN** switcher, and the **Paragraph Anchor Map** view.
+- **8-Language Studio UI & 8 Interactive Genre Sector Cards**: expanded `/plugins/human-writing` (DSH Web) and browser Studio (`--http --open`) with an inline `EN / 中文 / ES / FR / PT / JA / KO / TR` selector, 8 genre cards (`fiction`, `webnovel`, `news-report`, `academic-paper`, `formal-document`, `argumentative`, `self-media`, `general`), native localized sample drafts, free-paste support, and fully localized Paragraph Anchor Map labels/cues/repairs.
+- **Multilingual Narrative Anchoring (`ANCHOR001`–`ANCHOR003`, `FLOW001`)**: extended deterministic anchor detection and `check_narrative_anchors` (`anchor_code` / `recommended_fix_codes`) across English, Chinese, Spanish, French, Portuguese, Japanese, Korean, and Turkish drafts.
+- **Localized Documentation & Screenshots**: published native 2x Studio UI screenshots for `en`, `es`, `fr`, `pt`, and `zh` across all five localized READMEs.
 - **Standalone & On-Demand Plugin Experience**: ships bundled skills (`ctx.skills`), `get_writing_guide` prompt fallback, `toolLoading: 'on-demand'`, and `mcpProfile: 'agent'` for DSH `0.3.0-rc.2` and Cordis `4.2.0` (backward-compatible with DSH `0.2.x`).
 
 ## DSH 0.3.0-rc.2 / Cordis 4.2.0 Support
@@ -40,7 +41,7 @@ prevent stale workers or outdated approvals from entering final assembly.
 Install:
 
 ```sh
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.5.0/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
 ```
 
 Use `desktop` for a desktop profile. Requires Python 3.10+ on PATH (or an explicit

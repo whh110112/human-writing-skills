@@ -88,7 +88,7 @@ Descobre exatamente as 3 skills (`human-writing`, `fiction-craft`, `longform-stu
   ```
 - **Plugin DeepSeek Harness (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.5.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
   ```
   Para desktop, troque `web` por `desktop`.
 - **OpenCode / Claude Code / MCP genérico**:
