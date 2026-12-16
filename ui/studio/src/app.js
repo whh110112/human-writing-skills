@@ -243,7 +243,7 @@ class StudioBridge {
   }
 
   async init() {
-    const app = new App({ name: 'Human Writing Studio', version: '0.18.0' }, {})
+    const app = new App({ name: 'Human Writing Studio', version: '0.19.0' }, {})
     app.ontoolinput = () => {}
     app.ontoolresult = (result) => {
       if (result && result.structuredContent) {

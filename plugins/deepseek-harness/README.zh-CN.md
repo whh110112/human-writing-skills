@@ -15,7 +15,7 @@
 安装包自带本项目 Python 核心、精简技能与 Studio UI，不需要额外 pip 安装 `human-writing-skills`。
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.5.0/dsh-advanced-human-writing.tgz
 ```
 
 桌面版把 `web` 换成 `desktop`，安装后重启对应 profile。插件会自动探测 `.venv`/`venv` 及 `python3`/`python`；
@@ -23,7 +23,7 @@ dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/r
 也可安装仓库根目录的固定标签：
 
 ```powershell
-dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.4.0
+dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.5.0
 ```
 
 ### DSH 0.3 新增能力

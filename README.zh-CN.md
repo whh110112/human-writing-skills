@@ -93,7 +93,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 
 - **DeepSeek Harness 插件（已适配 DSH `0.3.0-rc.2` / Cordis `4.2.0`）**：
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.5.0/dsh-advanced-human-writing.tgz
   ```
   桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill（旧版 DSH 0.2.x 可通过 `get_writing_guide` 获取），并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
 

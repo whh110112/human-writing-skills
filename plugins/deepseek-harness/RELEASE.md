@@ -1,6 +1,12 @@
-DSH Writing Plugin 0.4.0 bundles Human Writing core 0.18.0, 3 lean Agent Skills, and the Human Writing Studio UI.
+DSH Writing Plugin 0.5.0 bundles Human Writing core 0.19.0, 3 lean Agent Skills, narrative-anchoring lint/MCP diagnostics, and the Frosted Mineral Glass Human Writing Studio UI.
 
-## DSH 0.3.0-rc.2 / Cordis 4.2.0 & Agent-Native Upgrades
+## What's New in 0.5.0 / Core 0.19.0
+
+- **Narrative Anchoring & Anti-Montage Rules (`ANCHOR001`–`ANCHOR003`, `FLOW001`)**: flags bare subjectless setting opens (`办公室在…`), opening character spec-sheet dumps with delayed relationship anchors, and ungrounded `[event]那天` jumps across `lint_text` and the new `check_narrative_anchors` MCP tool.
+- **Glacial Ink & Frosted Mineral Glass Studio UI**: redesigned `/plugins/human-writing` (DSH Web) and browser Studio (`--http --open`) with layered frosted glass (`backdrop-filter`), Light Frost & Dark Obsidian themes, inline **中文 / EN** switcher, and the **Paragraph Anchor Map** view.
+- **Standalone & On-Demand Plugin Experience**: ships bundled skills (`ctx.skills`), `get_writing_guide` prompt fallback, `toolLoading: 'on-demand'`, and `mcpProfile: 'agent'` for DSH `0.3.0-rc.2` and Cordis `4.2.0` (backward-compatible with DSH `0.2.x`).
+
+## DSH 0.3.0-rc.2 / Cordis 4.2.0 Support
 
 - Upgraded and integration-tested against official DSH `0.3.0-rc.2` (`dsh-mcp-client`, `dsh-system-prompt`, `dsh-tools`, `dsh-tool-registry-native`, `dsh-skill`, `dsh-host-webserver`) and `@deepseek-ai/cordis` `4.2.0`.
 - Eliminated system-prompt double injection by slimming `writingGuidance()` and defaulting `cordis.patch.yml` to `toolLoading: 'on-demand'` and `mcpProfile: 'agent'`.
@@ -34,7 +40,7 @@ prevent stale workers or outdated approvals from entering final assembly.
 Install:
 
 ```sh
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.5.0/dsh-advanced-human-writing.tgz
 ```
 
 Use `desktop` for a desktop profile. Requires Python 3.10+ on PATH (or an explicit

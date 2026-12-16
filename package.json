@@ -1,6 +1,6 @@
 {
   "name": "dsh-advanced-human-writing",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Natural AI-assisted writing for DeepSeek Harness, with multilingual editing, chunked long-form collaboration, continuity review, and Human Writing Studio.",
   "type": "module",
   "main": "plugins/deepseek-harness/index.js",
