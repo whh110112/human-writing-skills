@@ -1,6 +1,6 @@
 {
   "name": "dsh-advanced-human-writing",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Natural AI-assisted writing for DeepSeek Harness, with multilingual editing, chunked long-form collaboration, continuity review, and Human Writing Studio.",
   "type": "module",
   "main": "plugins/deepseek-harness/index.js",
@@ -29,23 +29,23 @@
   },
   "dsh": {"bundle": {"patch": "./plugins/deepseek-harness/cordis.patch.yml"}},
   "peerDependencies": {
-    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.2 <0.4.0 || >=0.3.0-alpha.1 <0.4.0 || >=0.2.0 <0.4.0",
-    "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.4.0 || >=0.3.0-alpha.1 <0.4.0 || >=0.2.0 <0.4.0",
-    "@deepseek-ai/dsh-skill": ">=0.3.0-alpha.1 <0.4.0 || >=0.3.0 <0.4.0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-alpha.1 <0.4.0 || >=0.3.0 <0.4.0"
+    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.2 <0.5.0 || >=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.2.0 <0.5.0",
+    "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.5.0 || >=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.2.0 <0.5.0",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.3.0 <0.5.0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.3.0 <0.5.0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-skill": {"optional": true},
     "@deepseek-ai/dsh-host-webserver": {"optional": true}
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.0",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-tool-registry-native": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-mcp-client": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-skill": "0.3.0-rc.2",
-    "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.2",
+    "@deepseek-ai/cordis": "4.3.0",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-tool-registry-native": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-mcp-client": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-system-prompt": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-skill": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "esbuild": "^0.25.0"
   }

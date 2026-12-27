@@ -94,9 +94,9 @@ Aggressive de-AI editing can accidentally strip grammatical subjects and turn ch
   ```
   Installs into `~/.gemini/config/plugins/human-writing/` and adds **Human Writing Studio** to the side-pane `+` menu and left sidebar (workspace defaults, long-form task board, lint highlighter, ledger viewer, blind A/B ballots). See [Antigravity plugin guide](plugins/antigravity/README.md).
 
-- **DeepSeek Harness Plugin (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
+- **DeepSeek Harness Plugin (DSH `0.4.0-rc.1` / Cordis `4.3.0`)**:
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.1/dsh-advanced-human-writing.tgz
   ```
   Use `desktop` for the desktop profile. Enables `toolLoading: 'on-demand'`, `--profile agent`, registers all 3 skills in `ctx.skills` (with `get_writing_guide` fallback for DSH 0.2.x), and serves `/plugins/human-writing` in DSH Web. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
 
@@ -130,7 +130,7 @@ DSH agent mode can inspect its actual, scope-visible delegation schema through
 Discovery is on demand and does not start agents or override model/preset settings.
 Native children receive full role assignments; oversized assignments use paged files.
 Claims expose their lease and can be renewed by the same identity before expiry.
-Official DSH `0.3.0-rc.2` and Cordis `4.2.0` integration is tested; live-model child execution
+Official DSH `0.4.0-rc.1` and Cordis `4.3.0` integration is tested; live-model child execution
 still depends on the host's provider, driver, permissions and available capacity.
 
 ### Outline-To-Manuscript Multi-Agent Writing

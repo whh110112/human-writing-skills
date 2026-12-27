@@ -92,9 +92,9 @@ Descubre exactamente las 3 skills (`human-writing`, `fiction-craft`, `longform-s
   ```powershell
   python scripts/install_antigravity_plugin.py
   ```
-- **DeepSeek Harness Plugin (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
+- **DeepSeek Harness Plugin (DSH `0.4.0-rc.1` / Cordis `4.3.0`)**:
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.1/dsh-advanced-human-writing.tgz
   ```
   En escritorio cambie `web` por `desktop`.
 - **OpenCode / Claude Code / MCP genérico**:

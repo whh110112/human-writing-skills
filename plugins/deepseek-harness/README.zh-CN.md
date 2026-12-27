@@ -11,11 +11,11 @@
 ## 安装
 
 需要 Python 3.10+，以及有 `tools` / `systemPrompt` 服务的 DSH profile（DSH 0.3 下若挂载 `skills` 和 `webServer` 会自动启用原生技能注册与网页工作台）。
-已用官方 DSH `0.3.0-rc.2` 与 Cordis `4.2.0` 包完成集成测试；声明的兼容范围覆盖 `0.2.0-rc.2` 至 `0.3.x`。Node 要求 `^22.19.0` 或 `>=24.0.0`。
+已用官方 DSH `0.4.0-rc.1` 与 Cordis `4.3.0` 包完成集成测试；声明的兼容范围覆盖 `0.2.0-rc.2` 至 `0.4.x`（`0.3.0-rc.3+` / `0.4.0+` 的内置 `chat` 聊天模式会屏蔽插件工具，写作与长篇协作请新建 `standard` 标准模式会话）。Node 要求 `^22.19.0` 或 `>=24.0.0`。
 安装包自带本项目 Python 核心、精简技能与 Studio UI，不需要额外 pip 安装 `human-writing-skills`。
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.1/dsh-advanced-human-writing.tgz
 ```
 
 桌面版把 `web` 换成 `desktop`，安装后重启对应 profile。插件会自动探测 `.venv`/`venv` 及 `python3`/`python`；
@@ -23,7 +23,7 @@ dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/r
 也可安装仓库根目录的固定标签：
 
 ```powershell
-dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.6.0
+dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.6.1
 ```
 
 ### DSH 0.3 新增能力

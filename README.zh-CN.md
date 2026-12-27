@@ -97,9 +97,9 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   ```
   一键安装到 `~/.gemini/config/plugins/human-writing/`，并在侧边栏 `+` 菜单与左侧栏挂载 **Human Writing Studio**（工作区配置、长篇 DAG 看板、Lint 文本高亮、账本与盲评 A/B 投票）。详见 [Antigravity 插件说明](plugins/antigravity/README.md)。
 
-- **DeepSeek Harness 插件（已适配 DSH `0.3.0-rc.2` / Cordis `4.2.0`）**：
+- **DeepSeek Harness 插件（已适配 DSH `0.4.0-rc.1` / Cordis `4.3.0`）**：
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.1/dsh-advanced-human-writing.tgz
   ```
   桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill（旧版 DSH 0.2.x 可通过 `get_writing_guide` 获取），并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
 
@@ -131,7 +131,7 @@ human-writing-skills humanize --draft chapter.md --style fiction --mode quick
 检查当前智能体实际可见的委派工具及参数；自定义工具名可通过 `delegationToolName` 配置。
 工具可见不等于执行器可用，也不代表子代理已完成。完整任务按角色交接，超大任务分页读取；
 认领返回有效期，同一身份可在到期前续领。未配置子代理执行器时明确降级为顺序角色轮次。
-已验证官方 DSH `0.3.0-rc.2` 与 Cordis `4.2.0` 的集成，真实模型子代理仍依赖宿主驱动、权限与容量。
+已验证官方 DSH `0.4.0-rc.1` 与 Cordis `4.3.0` 的集成，真实模型子代理仍依赖宿主驱动、权限与容量。
 
 `build`、`humanize` 和 MCP 的 `compile_generation_prompt` 默认加载精简的
 `generation-quality` 协议：写之前确认读者、目的和材料，写作中约束套话、
