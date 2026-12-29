@@ -97,6 +97,7 @@ class StudioBridge {
       rpcEndpoint,
       enableMcpApp = true,
       createMcpApp = null,
+      getExtraHeaders = null,
       onPushResult,
       onThemeChange,
     } = options
@@ -110,6 +111,7 @@ class StudioBridge {
     this.rpcEndpoint = resolveRpcEndpoint(rpcEndpoint)
     this.enableMcpApp = enableMcpApp
     this.createMcpApp = createMcpApp
+    this.getExtraHeaders = getExtraHeaders
     this.mcpApp = null
     this.rpcId = 0
     this.onPushResult = onPushResult
@@ -161,10 +163,14 @@ class StudioBridge {
     if (this.mcpApp) {
       result = await this.mcpApp.callServerTool({ name, arguments: args })
     } else {
+      const extraHeaders = typeof this.getExtraHeaders === 'function' ? this.getExtraHeaders() : {}
       const resp = await fetch(this.rpcEndpoint, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...extraHeaders,
+        },
         body: JSON.stringify({
           jsonrpc: '2.0',
           id: ++this.rpcId,
@@ -233,8 +239,63 @@ export function mountStudio(rootElement, options = {}) {
     abBrief: '',
     abComparison: null,
     abReveal: null,
+    sessionContext: normalizeSessionContext(options.initialSessionContext),
+    manualSessionId: '',
     banner: '',
     busy: false,
+  }
+
+  function normalizeSessionContext(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {}
+    const sessions = Array.isArray(src.sessions)
+      ? src.sessions
+          .filter((item) => item && typeof item.id === 'string' && item.id)
+          .map((item) => ({
+            id: item.id,
+            title: String(item.title || item.id),
+            cwd: typeof item.cwd === 'string' ? item.cwd : '',
+          }))
+      : []
+    return {
+      sessionId: typeof src.sessionId === 'string' ? src.sessionId : '',
+      sessionTitle: typeof src.sessionTitle === 'string' ? src.sessionTitle : '',
+      workspaceRoot: typeof src.workspaceRoot === 'string' ? src.workspaceRoot : '',
+      sessions,
+    }
+  }
+
+  function getActiveSession() {
+    const ctx = store.sessionContext
+    if (store.manualSessionId && ctx.sessions.length) {
+      const manual = ctx.sessions.find((s) => s.id === store.manualSessionId)
+      if (manual) {
+        return {
+          sessionId: manual.id,
+          sessionTitle: manual.title,
+          workspaceRoot: manual.cwd || ctx.workspaceRoot,
+        }
+      }
+    }
+    return {
+      sessionId: ctx.sessionId,
+      sessionTitle: ctx.sessionTitle,
+      workspaceRoot: ctx.workspaceRoot,
+    }
+  }
+
+  function buildSessionHeaders() {
+    const active = getActiveSession()
+    const headers = {}
+    if (active.sessionId) {
+      headers['X-DSH-Session-Id'] = encodeURIComponent(active.sessionId)
+    }
+    if (active.workspaceRoot) {
+      headers['X-DSH-Workspace-Root-Encoded'] = encodeURIComponent(active.workspaceRoot)
+      if (/^[\x20-\x7e]+$/.test(active.workspaceRoot)) {
+        headers['X-DSH-Workspace-Root'] = active.workspaceRoot
+      }
+    }
+    return headers
   }
 
   function applyThemeAttr(theme) {
@@ -287,6 +348,7 @@ export function mountStudio(rootElement, options = {}) {
     rpcEndpoint: options.rpcEndpoint,
     enableMcpApp: options.enableMcpApp !== false,
     createMcpApp: options.createMcpApp || null,
+    getExtraHeaders: buildSessionHeaders,
     onPushResult: hydrateFromPush,
     onThemeChange: (nextTheme, silent) => {
       store.theme = nextTheme
@@ -467,6 +529,46 @@ export function mountStudio(rootElement, options = {}) {
         : [el('span', { className: 'muted', textContent: t('noAllowed') })],
     )
 
+    const sessionOptions = store.sessionContext.sessions || []
+    const activeSession = getActiveSession()
+    const sessionSwitcher = sessionOptions.length
+      ? el('div', { className: 'field' }, [
+          el('label', { textContent: t('activeSessionLabel') }),
+          el(
+            'select',
+            {
+              onChange: async (ev) => {
+                store.manualSessionId = ev.target.value
+                store.selectedFilePath = ''
+                store.selectedPackageDir = ''
+                store.packageDetail = null
+                if (!store.usingSample) store.lintInput = ''
+                await refreshState()
+              },
+            },
+            [
+              ...(store.sessionContext.sessionId &&
+              !sessionOptions.some((s) => s.id === store.sessionContext.sessionId)
+                ? [
+                    el('option', {
+                      value: '',
+                      textContent: store.sessionContext.sessionTitle || store.sessionContext.sessionId,
+                      selected: !store.manualSessionId,
+                    }),
+                  ]
+                : []),
+              ...sessionOptions.map((item) =>
+                el('option', {
+                  value: item.id,
+                  textContent: item.cwd ? `${item.title} (${item.cwd})` : item.title,
+                  selected: activeSession.sessionId === item.id,
+                }),
+              ),
+            ],
+          ),
+        ])
+      : null
+
     const configCard = el('div', { className: 'card' }, [
       el('div', { className: 'card-title' }, [
         el('span', { textContent: t('overviewConfigTitle') }),
@@ -476,6 +578,7 @@ export function mountStudio(rootElement, options = {}) {
         }),
       ]),
       state.config_error ? el('div', { className: 'status-banner', textContent: state.config_error }) : null,
+      sessionSwitcher,
       el('div', { className: 'field' }, [el('label', { textContent: t('defaultStyle') }), styleSelect]),
       el('div', { className: 'field' }, [el('label', { textContent: t('docType') }), docTypeSelect]),
       el('div', { className: 'field' }, [el('label', { textContent: t('contextPath') }), contextInput]),
@@ -1188,11 +1291,16 @@ export function mountStudio(rootElement, options = {}) {
       ),
     )
 
+    const activeSession = getActiveSession()
+    const rawSessionBadge = activeSession.sessionTitle || (activeSession.sessionId ? activeSession.sessionId.slice(0, 12) : '')
+    const sessionBadge = rawSessionBadge.length > 28 ? `${rawSessionBadge.slice(0, 27)}…` : rawSessionBadge
+
     const header = el('header', { className: 'studio-header glass-panel' }, [
       el('div', { className: 'brand-row' }, [
         el('span', { className: 'brand-mark' }, [brandIcon()]),
         el('h1', { className: 'brand-title', textContent: t('brandTitle') }),
         el('span', { className: 'pill pill-accent', textContent: t(bridge.modeKey) }),
+        sessionBadge ? el('span', { className: 'pill pill-accent', textContent: sessionBadge }) : null,
         store.state?.root_name ? el('span', { className: 'pill', textContent: store.state.root_name }) : null,
         (store.lintStyle || store.state?.config?.style)
           ? el('span', { className: 'pill pill-ok', textContent: store.lintStyle || store.state?.config?.style })
@@ -1280,6 +1388,29 @@ export function mountStudio(rootElement, options = {}) {
     setLang(nextLang) {
       if (disposed) return Promise.resolve()
       return applyLangChange(nextLang, true)
+    },
+    setSessionContext(nextContext) {
+      if (disposed) return Promise.resolve()
+      const prev = getActiveSession()
+      const normalized = normalizeSessionContext(nextContext)
+      if (normalized.sessionId !== store.sessionContext.sessionId) {
+        store.manualSessionId = ''
+      }
+      store.sessionContext = normalized
+      const next = getActiveSession()
+      const changedTarget =
+        prev.sessionId !== next.sessionId || prev.workspaceRoot !== next.workspaceRoot
+      if (changedTarget) {
+        store.selectedFilePath = ''
+        store.selectedPackageDir = ''
+        store.packageDetail = null
+        if (!store.usingSample) store.lintInput = ''
+        return refreshState()
+      }
+      if (prev.sessionTitle !== next.sessionTitle) {
+        render()
+      }
+      return Promise.resolve()
     },
     refresh() {
       if (disposed) return Promise.resolve()

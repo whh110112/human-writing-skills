@@ -120,6 +120,28 @@ test('DSH client bundle loads cleanly and registers sidebar, main panel, and con
   assert.ok(mainEntry, 'registers main panel for human-writing-studio')
   assert.equal(typeof mainEntry.component(), 'object')
 
+  const sessionsData = {
+    current: 'sess-active',
+    byId: {
+      'sess-active': { title: '第三章草稿精修', cwd: '/tmp/novel-project' },
+    },
+  }
+  const workspacesData = {
+    recentWorkspaceId: 'ws-1',
+    items: [{ workspaceId: 'ws-1', title: 'novel-project', path: '/tmp/novel-project' }],
+  }
+  const withHooksNode = mainEntry.component({
+    sessionId: 'sess-active',
+    useSessions: (selector) => selector(sessionsData),
+    useWorkspaces: (selector) => selector(workspacesData),
+  })
+  assert.equal(typeof withHooksNode.type, 'function')
+  const innerMainNode = withHooksNode.type(withHooksNode.props)
+  assert.equal(innerMainNode.props.surfaceName, 'sidebar')
+  assert.equal(innerMainNode.props.sessionContext.sessionId, 'sess-active')
+  assert.equal(innerMainNode.props.sessionContext.workspaceRoot, '/tmp/novel-project')
+  assert.equal(innerMainNode.props.sessionContext.sessionTitle, '第三章草稿精修')
+
   const sidebarEntry = registeredEntries.find(
     (e) => e.meta.name === 'sidebar.panellist' && e.meta.id === 'human-writing-studio',
   )
@@ -137,6 +159,11 @@ test('DSH client bundle loads cleanly and registers sidebar, main panel, and con
   assert.equal(convEntry.meta.order, 35)
   assert.equal(convEntry.meta.label(), '写作工作台')
   assert.equal(typeof convEntry.component(), 'object')
+  const convWithHooks = convEntry.component({
+    sessionId: 'sess-active',
+    useSessions: (selector) => selector(sessionsData),
+  })
+  assert.equal(typeof convWithHooks.type, 'function')
 
   activeLocale = 'en'
   assert.equal(sidebarEntry.meta.label(), 'Writing Studio')

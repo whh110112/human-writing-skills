@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, readFileSync, statSync } from 'node:fs'
-import { delimiter, dirname, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { delimiter, dirname, isAbsolute, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
@@ -250,12 +250,13 @@ export function registerBundledSkills(ctx) {
   })
 }
 
-function createStudioPythonWorker(serverConfig) {
+function createStudioPythonWorker(serverConfig, rootDir = serverConfig.cwd) {
   let child = null
   let lines = null
   let nextId = 0
   let queue = Promise.resolve()
   const pending = new Map()
+  const workerCwd = rootDir || serverConfig.cwd
 
   const rejectAll = (err) => {
     for (const entry of pending.values()) entry.reject(err)
@@ -269,10 +270,10 @@ function createStudioPythonWorker(serverConfig) {
       'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("humanwriting.mcp_server",run_name="__main__")',
       packageRoot,
       '--profile', 'full',
-      '--root', serverConfig.cwd,
+      '--root', workerCwd,
     ]
     child = spawn(serverConfig.command, workerArgs, {
-      cwd: serverConfig.cwd,
+      cwd: workerCwd,
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     lines = createInterface({ input: child.stdout })
@@ -365,10 +366,51 @@ function isHttpErrorStatus(value) {
   return Number.isInteger(value) && value >= 400 && value <= 599
 }
 
-export function evaluateStudioAdmission(req, peer, connection) {
+function isOwnerPeer(peer) {
+  if (!peer || typeof peer !== 'object') return false
+  if (peer.signal && peer.signal.aborted) return false
+  if (peer.principal && typeof peer.principal === 'object') {
+    if (peer.principal.kind !== undefined && peer.principal.kind !== 'owner') {
+      return false
+    }
+  }
+  return true
+}
+
+export function toConnectionTrustRequest(req, webServer) {
+  const rawUrl = typeof req?.url === 'string' && req.url.length ? req.url : '/'
+  let absoluteUrl = rawUrl
+  if (!/^https?:\/\//i.test(rawUrl)) {
+    const protocol = webServer?.protocol === 'https:' ? 'https:' : 'http:'
+    const hostHeader = typeof req?.headers?.host === 'string' && req.headers.host.trim()
+      ? req.headers.host.trim()
+      : '127.0.0.1'
+    try {
+      absoluteUrl = new URL(rawUrl, `${protocol}//${hostHeader}`).href
+    } catch {
+      absoluteUrl = `${protocol}//127.0.0.1/`
+    }
+  }
+  return {
+    method: req?.method || 'GET',
+    url: absoluteUrl,
+    headers: req?.headers || {},
+  }
+}
+
+export function evaluateStudioAdmission(req, peer, connection, webServer) {
+  // DSH 0.3/0.4 WebServer runs `webserver/authorize` before invoking handlers with `auth: 'required'`
+  // and passes the admitted Peer directly. Check it first so relative Node req.url never triggers
+  // a spurious URL parse failure inside `connection.admit`.
+  if (peer && typeof peer === 'object') {
+    if (!isOwnerPeer(peer)) {
+      return { allowed: false, status: peer.signal?.aborted ? 401 : 403 }
+    }
+    return { allowed: true, status: 200, peer }
+  }
   if (connection && typeof connection.admit === 'function') {
     try {
-      const decision = connection.admit(req)
+      const decision = connection.admit(toConnectionTrustRequest(req, webServer))
       if (!decision || typeof decision !== 'object' || Array.isArray(decision)) {
         return { allowed: false, status: 503 }
       }
@@ -379,6 +421,9 @@ export function evaluateStudioAdmission(req, peer, connection) {
         }
       }
       if (Object.hasOwn(decision, 'peer') && decision.peer && typeof decision.peer === 'object') {
+        if (!isOwnerPeer(decision.peer)) {
+          return { allowed: false, status: 403 }
+        }
         return { allowed: true, status: 200, peer: decision.peer }
       }
       return { allowed: false, status: 503 }
@@ -390,7 +435,7 @@ export function evaluateStudioAdmission(req, peer, connection) {
     try {
       const rejection = connection.requestRejection(req)
       if (rejection === undefined) {
-        return { allowed: true, status: 200, peer: peer ?? null }
+        return { allowed: true, status: 200, peer: null }
       }
       return {
         allowed: false,
@@ -400,10 +445,150 @@ export function evaluateStudioAdmission(req, peer, connection) {
       return { allowed: false, status: 503 }
     }
   }
-  if (peer && typeof peer === 'object') {
-    return { allowed: true, status: 200, peer }
-  }
   return { allowed: false, status: 503 }
+}
+
+function existingCanonicalDir(candidate) {
+  if (typeof candidate !== 'string') return null
+  const trimmed = candidate.trim()
+  if (!trimmed || !isAbsolute(trimmed)) return null
+  try {
+    if (!existsSync(trimmed) || !statSync(trimmed).isDirectory()) return null
+    return realpathSync(trimmed)
+  } catch {
+    return null
+  }
+}
+
+function readHeaderValue(req, name) {
+  const raw = req?.headers?.[name]
+  if (typeof raw === 'string') return raw.trim()
+  if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0].trim()
+  return ''
+}
+
+function resolveProjectSessionDir(project, sessionId, workspaceRegistry) {
+  if (!project) return null
+  try {
+    const headers = typeof project.getSessionHeaders === 'function' ? project.getSessionHeaders() : null
+    if (Array.isArray(headers)) {
+      const matched = headers.find((h) => h && (h.id === sessionId || h.sessionId === sessionId))
+      const matchedDir = existingCanonicalDir(matched?.cwd)
+      if (matchedDir) return matchedDir
+    }
+  } catch {
+    // Fall back to project main directory below.
+  }
+  try {
+    const mainDir = workspaceRegistry?.environments?.mainDirectory?.(project.defaultEnvironmentId)
+    return existingCanonicalDir(mainDir)
+  } catch {
+    return null
+  }
+}
+
+function directoryHasWritingFiles(dirPath) {
+  try {
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+    return entries.some((entry) => {
+      if (!entry.isFile()) return false
+      return entry.name === '.humanwriting.json' || /\.(md|txt)$/i.test(entry.name)
+    })
+  } catch {
+    return false
+  }
+}
+
+export function resolveStudioWorkspaceRoot(req, defaultRoot, ctx) {
+  const fallback = existingCanonicalDir(defaultRoot) || defaultRoot
+  const sessionId = readHeaderValue(req, 'x-dsh-session-id')
+  const encodedRoot = readHeaderValue(req, 'x-dsh-workspace-root-encoded')
+  let decodedRoot = ''
+  if (encodedRoot) {
+    try {
+      decodedRoot = decodeURIComponent(encodedRoot)
+    } catch {
+      decodedRoot = ''
+    }
+  }
+  const plainRoot = readHeaderValue(req, 'x-dsh-workspace-root')
+  const requestedDir = existingCanonicalDir(decodedRoot) || existingCanonicalDir(plainRoot)
+  const workspaceRegistry = ctx?.get?.('workspaceRegistry')
+
+  if (sessionId && workspaceRegistry) {
+    try {
+      const directProject = workspaceRegistry.resolveBySession?.(sessionId)
+      const directDir = resolveProjectSessionDir(directProject, sessionId, workspaceRegistry)
+      if (directDir) return directDir
+      const listed = workspaceRegistry.list?.()
+      if (Array.isArray(listed)) {
+        for (const project of listed) {
+          const found = resolveProjectSessionDir(project, sessionId, workspaceRegistry)
+          if (found) return found
+        }
+      }
+    } catch {
+      // Fall back cleanly to header path or default workspace.
+    }
+  }
+
+  if (requestedDir) {
+    return requestedDir
+  }
+
+  if (workspaceRegistry && !directoryHasWritingFiles(fallback)) {
+    try {
+      const listed = workspaceRegistry.list?.()
+      if (Array.isArray(listed) && listed.length > 0) {
+        const firstMain = workspaceRegistry.environments?.mainDirectory?.(listed[0].defaultEnvironmentId)
+        const canonicalFirst = existingCanonicalDir(firstMain)
+        if (canonicalFirst) return canonicalFirst
+      }
+    } catch {
+      // Keep default fallback.
+    }
+  }
+
+  return fallback
+}
+
+function createStudioWorkerPool(serverConfig, maxWorkers = 4) {
+  const workers = new Map()
+
+  const callRpc = async (payload, rootDir = serverConfig.cwd) => {
+    const key = existingCanonicalDir(rootDir) || serverConfig.cwd
+    let entry = workers.get(key)
+    if (!entry) {
+      entry = { worker: createStudioPythonWorker(serverConfig, key), lastUsed: Date.now() }
+      workers.set(key, entry)
+      if (workers.size > maxWorkers) {
+        let oldestKey = null
+        let oldestTime = Infinity
+        for (const [candidateKey, candidate] of workers.entries()) {
+          if (candidateKey === key) continue
+          if (candidate.lastUsed < oldestTime) {
+            oldestTime = candidate.lastUsed
+            oldestKey = candidateKey
+          }
+        }
+        if (oldestKey !== null) {
+          const evicted = workers.get(oldestKey)
+          workers.delete(oldestKey)
+          void evicted?.worker?.dispose().catch(() => {})
+        }
+      }
+    }
+    entry.lastUsed = Date.now()
+    return await entry.worker.callRpc(payload)
+  }
+
+  const dispose = async () => {
+    const list = [...workers.values()].map((item) => item.worker.dispose().catch(() => {}))
+    workers.clear()
+    await Promise.all(list)
+  }
+
+  return { callRpc, dispose }
 }
 
 function rejectStudioAdmission(res, status) {
@@ -418,11 +603,11 @@ export function mountStudioWebRoutes(ctx, serverConfig, _config = {}) {
   if (typeof ctx.inject !== 'function') return
   ctx.inject(['webServer'], (subCtx) => {
     const auth = 'required'
-    const worker = createStudioPythonWorker(serverConfig)
+    const workerPool = createStudioWorkerPool(serverConfig)
     const studioHtmlPath = resolve(packageRoot, 'humanwriting/studio_app.html')
     const checkAdmission = (req, res, peer) => {
       const connection = subCtx.get?.('connection') ?? ctx.get?.('connection')
-      const verdict = evaluateStudioAdmission(req, peer, connection)
+      const verdict = evaluateStudioAdmission(req, peer, connection, subCtx.webServer)
       if (!verdict.allowed) {
         rejectStudioAdmission(res, verdict.status)
         return false
@@ -466,7 +651,8 @@ export function mountStudioWebRoutes(ctx, serverConfig, _config = {}) {
           }
           try {
             const payload = await readJsonBody(req, MAX_STUDIO_RPC_BYTES)
-            const reply = await worker.callRpc(payload)
+            const targetRoot = resolveStudioWorkspaceRoot(req, serverConfig.cwd, subCtx)
+            const reply = await workerPool.callRpc(payload, targetRoot)
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Cache-Control': 'no-store',
@@ -492,7 +678,7 @@ export function mountStudioWebRoutes(ctx, serverConfig, _config = {}) {
         offEntry()
         offRpc()
         offHtml()
-        await worker.dispose()
+        await workerPool.dispose()
       }
     }, 'human-writing.studio-web')
   })

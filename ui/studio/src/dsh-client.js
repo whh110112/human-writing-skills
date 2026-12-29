@@ -69,6 +69,57 @@ export function resolveDshRpcEndpoint() {
   return '/plugins/human-writing/api/rpc'
 }
 
+export function resolveActiveSessionContext(props = {}, sessionsState, workspacesState) {
+  const byId = sessionsState?.byId && typeof sessionsState.byId === 'object' ? sessionsState.byId : {}
+  const activeSessionId = String(props?.sessionId || sessionsState?.current || '')
+  const summary = activeSessionId ? byId[activeSessionId] : undefined
+  const items = Array.isArray(workspacesState?.items) ? workspacesState.items : []
+  const recentId = workspacesState?.recentWorkspaceId
+  const recentWorkspace = recentId ? items.find((item) => item?.workspaceId === recentId) : undefined
+
+  let workspaceRoot = ''
+  if (typeof summary?.cwd === 'string' && summary.cwd.trim()) {
+    workspaceRoot = summary.cwd.trim()
+  } else if (typeof recentWorkspace?.path === 'string' && recentWorkspace.path.trim()) {
+    workspaceRoot = recentWorkspace.path.trim()
+  } else if (typeof items[0]?.path === 'string' && items[0].path.trim()) {
+    workspaceRoot = items[0].path.trim()
+  }
+
+  const sessionTitle = String(
+    summary?.title || summary?.displayTitle || recentWorkspace?.title || '',
+  ).trim()
+
+  const sessions = []
+  const seen = new Set()
+  const pushRow = (id, row) => {
+    if (!id || seen.has(id) || !row || typeof row !== 'object') return
+    const cwd = typeof row.cwd === 'string' ? row.cwd.trim() : ''
+    if (!cwd && id !== activeSessionId) return
+    seen.add(id)
+    sessions.push({
+      id,
+      title: String(row.title || row.displayTitle || id).trim() || id,
+      cwd: cwd || workspaceRoot,
+    })
+  }
+  if (activeSessionId && summary) {
+    pushRow(activeSessionId, summary)
+  }
+  for (const [id, row] of Object.entries(byId)) {
+    if (sessions.length >= 20) break
+    pushRow(id, row)
+  }
+
+  return {
+    sessionId: activeSessionId,
+    sessionTitle,
+    workspaceRoot,
+    sessions,
+    sessionsKey: sessions.map((s) => `${s.id}:${s.title}:${s.cwd}`).join('|'),
+  }
+}
+
 function getStudioCssText() {
   if (typeof __HW_STUDIO_CSS__ === 'string') return __HW_STUDIO_CSS__
   if (typeof globalThis !== 'undefined' && typeof globalThis.__HW_STUDIO_CSS__ === 'string') {
@@ -86,9 +137,9 @@ export function StudioSidebarIcon({ size = 16 } = {}) {
       viewBox: '0 0 24 24',
       fill: 'none',
       stroke: 'currentColor',
-      'strokeWidth': '1.8',
-      'strokeLinecap': 'round',
-      'strokeLinejoin': 'round',
+      strokeWidth: '1.8',
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
       'aria-hidden': 'true',
     },
     React.createElement('path', { d: 'M12 19l7-7 3 3-7 7-3-3z' }),
@@ -98,8 +149,10 @@ export function StudioSidebarIcon({ size = 16 } = {}) {
 }
 
 function createStudioComponent(surface, localeService) {
-  function StudioSurface({ surfaceName }) {
+  function StudioSurface({ surfaceName, sessionContext }) {
     const hostRef = React.useRef(null)
+    const controllerRef = React.useRef(null)
+    const initialContextRef = React.useRef(sessionContext)
     const cssText = getStudioCssText()
 
     React.useEffect(() => {
@@ -129,7 +182,9 @@ function createStudioComponent(surface, localeService) {
         enableMcpApp: false,
         initialTheme: detectDshTheme(),
         initialLang: resolveStudioLang(currentLocale),
+        initialSessionContext: initialContextRef.current,
       })
+      controllerRef.current = controller
 
       let observer = null
       if (typeof MutationObserver === 'function' && document.documentElement) {
@@ -155,6 +210,9 @@ function createStudioComponent(surface, localeService) {
       }
 
       return () => {
+        if (controllerRef.current === controller) {
+          controllerRef.current = null
+        }
         if (typeof unsubLocale === 'function') {
           try { unsubLocale() } catch {}
         }
@@ -164,6 +222,17 @@ function createStudioComponent(surface, localeService) {
         controller.dispose()
       }
     }, [surfaceName, cssText])
+
+    React.useEffect(() => {
+      if (controllerRef.current && sessionContext) {
+        void controllerRef.current.setSessionContext(sessionContext)
+      }
+    }, [
+      sessionContext?.sessionId,
+      sessionContext?.workspaceRoot,
+      sessionContext?.sessionTitle,
+      sessionContext?.sessionsKey,
+    ])
 
     return React.createElement('div', {
       ref: hostRef,
@@ -181,7 +250,7 @@ function createStudioComponent(surface, localeService) {
     })
   }
 
-  function StudioConversationWrapper() {
+  function StudioConversationFrame({ sessionContext }) {
     const wrapperRef = React.useRef(null)
 
     React.useLayoutEffect(() => {
@@ -223,15 +292,45 @@ function createStudioComponent(surface, localeService) {
           overflow: 'hidden',
         },
       },
-      React.createElement(StudioSurface, { surfaceName: 'conversation-tab' }),
+      React.createElement(StudioSurface, { surfaceName: 'conversation-tab', sessionContext }),
     )
   }
 
-  if (surface === 'conversation-tab') {
-    return StudioConversationWrapper
+  const renderSurface = (sessionContext) => (
+    surface === 'conversation-tab'
+      ? React.createElement(StudioConversationFrame, { sessionContext })
+      : React.createElement(StudioSurface, { surfaceName: 'sidebar', sessionContext })
+  )
+
+  function WithSessionsAndWorkspaces(props) {
+    const sessionsState = props.useSessions((s) => s)
+    const workspacesState = props.useWorkspaces((s) => s)
+    return renderSurface(resolveActiveSessionContext(props, sessionsState, workspacesState))
   }
-  return function StudioMainPanel() {
-    return React.createElement(StudioSurface, { surfaceName: 'sidebar' })
+
+  function WithSessionsOnly(props) {
+    const sessionsState = props.useSessions((s) => s)
+    return renderSurface(resolveActiveSessionContext(props, sessionsState, undefined))
+  }
+
+  function WithWorkspacesOnly(props) {
+    const workspacesState = props.useWorkspaces((s) => s)
+    return renderSurface(resolveActiveSessionContext(props, undefined, workspacesState))
+  }
+
+  return function StudioSlotEntry(props = {}) {
+    const hasSessions = typeof props?.useSessions === 'function'
+    const hasWorkspaces = typeof props?.useWorkspaces === 'function'
+    if (hasSessions && hasWorkspaces) {
+      return React.createElement(WithSessionsAndWorkspaces, props)
+    }
+    if (hasSessions) {
+      return React.createElement(WithSessionsOnly, props)
+    }
+    if (hasWorkspaces) {
+      return React.createElement(WithWorkspacesOnly, props)
+    }
+    return renderSurface(resolveActiveSessionContext(props, undefined, undefined))
   }
 }
 

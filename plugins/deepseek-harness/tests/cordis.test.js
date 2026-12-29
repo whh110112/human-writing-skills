@@ -251,26 +251,82 @@ test('DSH 0.3 on-demand agent profile and WebServer Studio UI + RPC work and dis
   }
 })
 
-test('Studio route admission enforces connection.admit and fails closed', {timeout: 20000}, async () => {
-  assert.deepEqual(evaluateStudioAdmission({}, {id: 'p'}, {admit: () => ({rejection: 403})}), {allowed: false, status: 403})
-  assert.deepEqual(evaluateStudioAdmission({}, null, {admit: () => ({peer: {id: 'user-1'}})}), {allowed: true, status: 200, peer: {id: 'user-1'}})
+test('Studio route admission accepts WebServer-admitted owner peer and handles connection.admit safely', {timeout: 20000}, async () => {
+  // Admitted owner peer succeeds even when connection.admit expects absolute URLs (DSH 0.3/0.4 behavior).
+  const strictAdmit = {
+    admit(trustReq) {
+      new URL(trustReq.url)
+      return {rejection: 403}
+    },
+  }
+  assert.deepEqual(
+    evaluateStudioAdmission({url: '/plugins/human-writing/api/rpc', headers: {host: '127.0.0.1:3080'}}, {id: 'owner-1', principal: {kind: 'owner'}}, strictAdmit),
+    {allowed: true, status: 200, peer: {id: 'owner-1', principal: {kind: 'owner'}}},
+  )
+  assert.deepEqual(
+    evaluateStudioAdmission({}, {id: 'guest-1', principal: {kind: 'guest'}}, strictAdmit),
+    {allowed: false, status: 403},
+  )
+  let capturedTrustUrl = ''
+  const capturingAdmit = {
+    admit(trustReq) {
+      capturedTrustUrl = trustReq.url
+      return {peer: {id: 'user-1', principal: {kind: 'owner'}}}
+    },
+  }
+  assert.deepEqual(
+    evaluateStudioAdmission({url: '/plugins/human-writing/api/rpc', headers: {host: '127.0.0.1:3080'}}, null, capturingAdmit, {protocol: 'http:'}),
+    {allowed: true, status: 200, peer: {id: 'user-1', principal: {kind: 'owner'}}},
+  )
+  assert.equal(capturedTrustUrl, 'http://127.0.0.1:3080/plugins/human-writing/api/rpc')
+  assert.deepEqual(
+    evaluateStudioAdmission({url: '/plugins/human-writing', headers: {host: '127.0.0.1:3080'}}, null, {admit: () => ({rejection: 403})}),
+    {allowed: false, status: 403},
+  )
   assert.deepEqual(evaluateStudioAdmission({}, null, {requestRejection: () => 401}), {allowed: false, status: 401})
-  assert.deepEqual(evaluateStudioAdmission({}, {id: 'peer-2'}, {requestRejection: () => undefined}), {allowed: true, status: 200, peer: {id: 'peer-2'}})
+  assert.deepEqual(evaluateStudioAdmission({}, null, {requestRejection: () => undefined}), {allowed: true, status: 200, peer: null})
   assert.deepEqual(evaluateStudioAdmission({}, null, null), {allowed: false, status: 503})
 
   const root = mkdtempSync(join(tmpdir(), 'writing-studio-admit-'))
-  writeFileSync(join(root, 'scene.md'), 'The rain tapped on the glass.', 'utf8')
+  const sessionRoot = mkdtempSync(join(tmpdir(), 'writing-studio-session-'))
+  writeFileSync(join(root, 'default.md'), 'Default root draft.', 'utf8')
+  writeFileSync(join(sessionRoot, 'active-chapter.md'), 'Active session chapter draft.', 'utf8')
   const ctx = new Context()
-  let admitDecision = {rejection: 403}
-  class MockConnection extends Service {
+  let authMode = 'deny'
+  class RealShapeConnection extends Service {
     constructor(c) { super(c, 'connection', true) }
-    admit() { return admitDecision }
+    admit(trustReq) {
+      // Mirrors DSH 0.4 HostConnectionService.admit calling new URL(request.url)
+      new URL(trustReq.url)
+      return authMode === 'allow'
+        ? {peer: {id: 'owner-peer', principal: {kind: 'owner'}}}
+        : {rejection: 403}
+    }
+  }
+  class MockWorkspaceRegistry extends Service {
+    constructor(c) { super(c, 'workspaceRegistry', true) }
+    resolveBySession(sessionId) {
+      if (sessionId !== 'sess-42') return undefined
+      return {
+        defaultEnvironmentId: 'env-42',
+        getSessionHeaders: () => [{id: 'sess-42', cwd: sessionRoot}],
+      }
+    }
   }
   try {
     await setupBaseContext(ctx)
-    await ctx.plugin(MockConnection)
+    await ctx.plugin(RealShapeConnection)
+    await ctx.plugin(MockWorkspaceRegistry)
     await ctx.plugin(WebServer, {host: '127.0.0.1', port: 0})
-    ctx.on('webserver/authorize', () => ({kind: 'allow', peer: {id: 'test-peer', kind: 'user', signal: new AbortController().signal}}), {global: true})
+    ctx.on('webserver/authorize', () => {
+      if (authMode === 'guest') {
+        return {kind: 'allow', peer: {id: 'guest-peer', principal: {kind: 'guest'}, signal: new AbortController().signal}}
+      }
+      if (authMode === 'allow') {
+        return {kind: 'allow', peer: {id: 'owner-peer', principal: {kind: 'owner'}, signal: new AbortController().signal}}
+      }
+      return {kind: 'deny', status: 403}
+    }, {global: true})
     const plugin = ctx.plugin(WritingPlugin, {root, serverName: 'hw-admit'})
     await plugin
     const origin = ctx.webServer.getOrigin()
@@ -279,29 +335,49 @@ test('Studio route admission enforces connection.admit and fails closed', {timeo
     assert.equal(blockedHtml.status, 403)
     assert.equal(blockedHtml.headers.get('cache-control'), 'no-store')
 
-    const blockedRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+    authMode = 'guest'
+    const guestRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'studio_get_state', arguments: {}}}),
     })
-    assert.equal(blockedRpc.status, 403)
-    assert.equal(blockedRpc.headers.get('cache-control'), 'no-store')
+    assert.equal(guestRpc.status, 403)
 
-    admitDecision = {peer: {id: 'allowed-peer'}}
+    authMode = 'allow'
     const okHtml = await fetch(`${origin}/plugins/human-writing`)
     assert.equal(okHtml.status, 200)
-    const okRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+
+    const defaultRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({jsonrpc: '2.0', id: 2, method: 'tools/call', params: {name: 'studio_get_state', arguments: {}}}),
     })
-    assert.equal(okRpc.status, 200)
-    const rpcJson = await okRpc.json()
-    assert.ok(rpcJson.result.structuredContent.files.includes('scene.md'))
+    assert.equal(defaultRpc.status, 200)
+    assert.ok((await defaultRpc.json()).result.structuredContent.files.includes('default.md'))
+
+    const sessionRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-DSH-Session-Id': 'sess-42'},
+      body: JSON.stringify({jsonrpc: '2.0', id: 3, method: 'tools/call', params: {name: 'studio_get_state', arguments: {}}}),
+    })
+    assert.equal(sessionRpc.status, 200)
+    assert.ok((await sessionRpc.json()).result.structuredContent.files.includes('active-chapter.md'))
+
+    const headerPathRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-DSH-Workspace-Root-Encoded': encodeURIComponent(sessionRoot),
+      },
+      body: JSON.stringify({jsonrpc: '2.0', id: 4, method: 'tools/call', params: {name: 'studio_get_state', arguments: {}}}),
+    })
+    assert.equal(headerPathRpc.status, 200)
+    assert.ok((await headerPathRpc.json()).result.structuredContent.files.includes('active-chapter.md'))
 
     await plugin.dispose()
   } finally {
     await ctx.fiber.dispose()
     rmSync(root, {recursive: true, force: true})
+    rmSync(sessionRoot, {recursive: true, force: true})
   }
 })
