@@ -20,7 +20,7 @@ Integration-tested with official DSH `0.4.0-rc.1` and Cordis `4.3.0` packages. P
 `0.2.0-rc.2` through `0.4.x`. Use the `standard` session preset (in `0.3.0-rc.3+` / `0.4.0+`, the built-in `chat` preset isolates plugin tools).
 
 ```powershell
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.1/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.2/dsh-advanced-human-writing.tgz
 ```
 
 For the desktop profile, replace `web` with `desktop`. Restart the affected profile.
@@ -28,7 +28,7 @@ If Python is not named `python` (or `python3` on macOS/Linux), set `PYTHON` to i
 Alternatively, install the complete repository root at a pinned tag:
 
 ```powershell
-dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.6.1
+dsh plugin --profile web add github:whh110112/human-writing-skills#dsh-v0.6.2
 ```
 
 ### DSH 0.3 Features Included

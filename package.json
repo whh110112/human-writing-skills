@@ -1,11 +1,12 @@
 {
   "name": "dsh-advanced-human-writing",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Natural AI-assisted writing for DeepSeek Harness, with multilingual editing, chunked long-form collaboration, continuity review, and Human Writing Studio.",
   "type": "module",
   "main": "plugins/deepseek-harness/index.js",
   "exports": {
     ".": "./plugins/deepseek-harness/index.js",
+    "./client": "./plugins/deepseek-harness/client.js",
     "./package.json": "./package.json"
   },
   "license": "MIT",
@@ -14,10 +15,14 @@
   "homepage": "https://github.com/whh110112/human-writing-skills/tree/main/plugins/deepseek-harness",
   "bugs": {"url": "https://github.com/whh110112/human-writing-skills/issues"},
   "keywords": ["dsh-plugin", "deepseek-harness", "writing", "fiction", "academic-writing", "reports", "humanizer", "mcp"],
-  "engines": {"node": "^22.19.0 || >=24.0.0"},
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.3.0-rc.1 <0.5.0"
+  },
   "files": [
     "plugins/deepseek-harness/index.js", "plugins/deepseek-harness/adapter.js",
-    "plugins/deepseek-harness/cordis.patch.yml", "plugins/deepseek-harness/README.md",
+    "plugins/deepseek-harness/client.js", "plugins/deepseek-harness/cordis.patch.yml",
+    "plugins/deepseek-harness/README.md",
     "plugins/deepseek-harness/README.zh-CN.md", "plugins/deepseek-harness/examples/*.json",
     "plugins/deepseek-harness/DEMO.md", "plugins/deepseek-harness/RELEASE.md",
     "humanwriting/*.py", "humanwriting/prompts/*.md", "humanwriting/studio_app.html",
@@ -27,12 +32,15 @@
     "build:ui": "node ui/studio/build.mjs",
     "test": "node --test plugins/deepseek-harness/tests/*.test.js"
   },
-  "dsh": {"bundle": {"patch": "./plugins/deepseek-harness/cordis.patch.yml"}},
+  "dsh": {
+    "bundle": {"patch": "./plugins/deepseek-harness/cordis.patch.yml"},
+    "client": {"platform": "web"}
+  },
   "peerDependencies": {
-    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.2 <0.5.0 || >=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.2.0 <0.5.0",
-    "@deepseek-ai/dsh-system-prompt": ">=0.2.0-rc.2 <0.5.0 || >=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.2.0 <0.5.0",
-    "@deepseek-ai/dsh-skill": ">=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.3.0 <0.5.0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-alpha.1 <0.5.0 || >=0.4.0-alpha.1 <0.5.0 || >=0.3.0 <0.5.0"
+    "@deepseek-ai/dsh-mcp-client": ">=0.3.0-rc.1 <0.5.0 || >=0.3.0 <0.5.0 || >=0.4.0-alpha.1 <0.5.0",
+    "@deepseek-ai/dsh-system-prompt": ">=0.3.0-rc.1 <0.5.0 || >=0.3.0 <0.5.0 || >=0.4.0-alpha.1 <0.5.0",
+    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.1 <0.5.0 || >=0.3.0 <0.5.0 || >=0.4.0-alpha.1 <0.5.0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-rc.1 <0.5.0 || >=0.3.0 <0.5.0 || >=0.4.0-alpha.1 <0.5.0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-skill": {"optional": true},

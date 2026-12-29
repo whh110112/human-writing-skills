@@ -11,7 +11,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import WebServer from '@deepseek-ai/dsh-host-webserver'
 import * as WritingPlugin from '../index.js'
-import { agentCapabilitiesTool, longFormGuidanceTool } from '../adapter.js'
+import { agentCapabilitiesTool, evaluateStudioAdmission, longFormGuidanceTool } from '../adapter.js'
 
 class StubSessionProjections extends Service {
   constructor(ctx) {
@@ -243,6 +243,61 @@ test('DSH 0.3 on-demand agent profile and WebServer Studio UI + RPC work and dis
     const entries = []
     ctx.emit('webserver/entry-url', origin, entries)
     assert.ok(entries.some(entry => entry.url === `${origin}/plugins/human-writing`))
+
+    await plugin.dispose()
+  } finally {
+    await ctx.fiber.dispose()
+    rmSync(root, {recursive: true, force: true})
+  }
+})
+
+test('Studio route admission enforces connection.admit and fails closed', {timeout: 20000}, async () => {
+  assert.deepEqual(evaluateStudioAdmission({}, {id: 'p'}, {admit: () => ({rejection: 403})}), {allowed: false, status: 403})
+  assert.deepEqual(evaluateStudioAdmission({}, null, {admit: () => ({peer: {id: 'user-1'}})}), {allowed: true, status: 200, peer: {id: 'user-1'}})
+  assert.deepEqual(evaluateStudioAdmission({}, null, {requestRejection: () => 401}), {allowed: false, status: 401})
+  assert.deepEqual(evaluateStudioAdmission({}, {id: 'peer-2'}, {requestRejection: () => undefined}), {allowed: true, status: 200, peer: {id: 'peer-2'}})
+  assert.deepEqual(evaluateStudioAdmission({}, null, null), {allowed: false, status: 503})
+
+  const root = mkdtempSync(join(tmpdir(), 'writing-studio-admit-'))
+  writeFileSync(join(root, 'scene.md'), 'The rain tapped on the glass.', 'utf8')
+  const ctx = new Context()
+  let admitDecision = {rejection: 403}
+  class MockConnection extends Service {
+    constructor(c) { super(c, 'connection', true) }
+    admit() { return admitDecision }
+  }
+  try {
+    await setupBaseContext(ctx)
+    await ctx.plugin(MockConnection)
+    await ctx.plugin(WebServer, {host: '127.0.0.1', port: 0})
+    ctx.on('webserver/authorize', () => ({kind: 'allow', peer: {id: 'test-peer', kind: 'user', signal: new AbortController().signal}}), {global: true})
+    const plugin = ctx.plugin(WritingPlugin, {root, serverName: 'hw-admit'})
+    await plugin
+    const origin = ctx.webServer.getOrigin()
+
+    const blockedHtml = await fetch(`${origin}/plugins/human-writing`)
+    assert.equal(blockedHtml.status, 403)
+    assert.equal(blockedHtml.headers.get('cache-control'), 'no-store')
+
+    const blockedRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'studio_get_state', arguments: {}}}),
+    })
+    assert.equal(blockedRpc.status, 403)
+    assert.equal(blockedRpc.headers.get('cache-control'), 'no-store')
+
+    admitDecision = {peer: {id: 'allowed-peer'}}
+    const okHtml = await fetch(`${origin}/plugins/human-writing`)
+    assert.equal(okHtml.status, 200)
+    const okRpc = await fetch(`${origin}/plugins/human-writing/api/rpc`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({jsonrpc: '2.0', id: 2, method: 'tools/call', params: {name: 'studio_get_state', arguments: {}}}),
+    })
+    assert.equal(okRpc.status, 200)
+    const rpcJson = await okRpc.json()
+    assert.ok(rpcJson.result.structuredContent.files.includes('scene.md'))
 
     await plugin.dispose()
   } finally {

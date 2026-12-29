@@ -1,19 +1,18 @@
-DSH Writing Plugin 0.6.1 bundles Human Writing core 0.20.0, 3 lean Agent Skills, multilingual narrative-anchoring diagnostics, and the 8-language / 8-sector Frosted Mineral Glass Human Writing Studio UI with full DSH `0.4.0-rc.1` and Cordis `4.3.0` support.
+DSH Writing Plugin 0.6.2 bundles Human Writing core 0.20.1, 3 lean Agent Skills, native DSH Client UI panels inside the left sidebar and session view tabs, compliant DSH host route admission, multilingual narrative-anchoring + dialogue-voice diagnostics, and the 8-language / 8-sector Frosted Mineral Glass Human Writing Studio UI with full DSH `0.4.0-rc.1` and Cordis `4.3.0` support.
 
-## What's New in 0.6.1 / Core 0.20.0
+## What's New in 0.6.2 / Core 0.20.1
 
-- **DSH `0.4.0-rc.1` & Cordis `4.3.0` Compatibility**: expanded `peerDependencies` to `<0.5.0`, bumped integration test dependencies to `0.4.0-rc.1` and `@deepseek-ai/cordis` `4.3.0` (backward-compatible with DSH `0.2.x` and `0.3.x`), and documented `standard` preset usage for `0.3.0-rc.3+` / `0.4.0+` where `chat` isolates plugin tools.
-- **8-Language Studio UI & 8 Interactive Genre Sector Cards**: expanded `/plugins/human-writing` (DSH Web) and browser Studio (`--http --open`) with an inline `EN / 中文 / ES / FR / PT / JA / KO / TR` selector, 8 genre cards (`fiction`, `webnovel`, `news-report`, `academic-paper`, `formal-document`, `argumentative`, `self-media`, `general`), native localized sample drafts, free-paste support, and fully localized Paragraph Anchor Map labels/cues/repairs.
-- **Multilingual Narrative Anchoring (`ANCHOR001`–`ANCHOR003`, `FLOW001`)**: extended deterministic anchor detection and `check_narrative_anchors` (`anchor_code` / `recommended_fix_codes`) across English, Chinese, Spanish, French, Portuguese, Japanese, Korean, and Turkish drafts.
-- **Localized Documentation & Screenshots**: published native 2x Studio UI screenshots for `en`, `es`, `fr`, `pt`, and `zh` across all five localized READMEs.
-- **Standalone & On-Demand Plugin Experience**: ships bundled skills (`ctx.skills`), `get_writing_guide` prompt fallback, `toolLoading: 'on-demand'`, and `mcpProfile: 'agent'` for DSH `0.4.0-rc.1` and Cordis `4.3.0` (backward-compatible with DSH `0.2.x` and `0.3.x`).
+- **Native DSH Client UI (`sidebar.panellist` + `main` + `conversation.view`)**: added a bundled browser client (`./client` export + `dsh.client.platform: "web"`) so **Human Writing Studio** (`写作工作台` / `Writing Studio`) renders natively both in DSH's left sidebar navigation and as a session top view tab (`对话 | 轨迹 | 上下文 | 编队 | 写作工作台`), with Shadow DOM style isolation and live sync to DSH dark/light themes (`data-ds-dark-theme`) and locale changes.
+- **Compliant DSH Host Route Admission**: declared `engines.dsh: ">=0.3.0-rc.1 <0.5.0"` and enforced fail-closed host session admission on `/plugins/human-writing` and `/plugins/human-writing/api/rpc` via `auth: 'required'` + `connection.admit(req)` / `connection.requestRejection(req)`.
+- **Multilingual Dialogue Voice Track (`VOICE001`–`VOICE004`)**: checks 8-language dialogue turns (`zh`, `en`, `es`, `fr`, `pt`, `ja`, `ko`, `tr`) for missing spoken particles/interjections, formal书面语 leakage, rigid dialogue tags, and robotic turn symmetry, alongside the interactive **Dialogue Voice** sub-view in Studio and the `check_dialogue_voice` MCP tool.
+- **8-Language Studio UI & 8 Interactive Genre Sector Cards**: includes an inline `EN / 中文 / ES / FR / PT / JA / KO / TR` selector, 8 genre cards (`fiction`, `webnovel`, `news-report`, `academic-paper`, `formal-document`, `argumentative`, `self-media`, `general`), native localized sample drafts, free-paste support, and localized Paragraph Anchor Map (`ANCHOR001`–`ANCHOR003`, `FLOW001`).
 
-## DSH 0.4.0-rc.1 / Cordis 4.3.0 Support
+## DSH 0.3 / 0.4 & Cordis 4.3.0 Support
 
-- Upgraded and integration-tested against official DSH `0.4.0-rc.1` (`dsh-mcp-client`, `dsh-system-prompt`, `dsh-tools`, `dsh-tool-registry-native`, `dsh-skill`, `dsh-host-webserver`) and `@deepseek-ai/cordis` `4.3.0`.
+- Upgraded and integration-tested against official DSH `0.4.0-rc.1` (`dsh-mcp-client`, `dsh-system-prompt`, `dsh-tools`, `dsh-tool-registry-native`, `dsh-skill`, `dsh-host-webserver`) and `@deepseek-ai/cordis` `4.3.0` (compatible with DSH `>=0.3.0-rc.1 <0.5.0`).
 - Eliminated system-prompt double injection by slimming `writingGuidance()` and defaulting `cordis.patch.yml` to `toolLoading: 'on-demand'` and `mcpProfile: 'agent'`.
 - Registered `human-writing`, `fiction-craft`, and `longform-studio` natively via `@deepseek-ai/dsh-skill` (`ctx.skills`).
-- Added the live **Human Writing Studio** web UI at `/plugins/human-writing` via `@deepseek-ai/dsh-host-webserver` (workspace defaults, long-form board, lint highlighter, ledger viewer, and blind A/B voting).
+- Exposed the **Human Writing Studio** UI both natively inside DSH slots (`sidebar.panellist` / `main` / `conversation.view`) and via `/plugins/human-writing` (`@deepseek-ai/dsh-host-webserver`) with fail-closed `connection.admit` route protection.
 - Decoupled internal Python compiler templates into `humanwriting/prompts/` so root `skills/` stays 100% compliant with modern Agent Skills discovery.
 
 ## Agent Mode And Reliability
@@ -43,7 +42,7 @@ prevent stale workers or outdated approvals from entering final assembly.
 Install:
 
 ```sh
-dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.1/dsh-advanced-human-writing.tgz
+dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.2/dsh-advanced-human-writing.tgz
 ```
 
 Use `desktop` for a desktop profile. Requires Python 3.10+ on PATH (or an explicit
@@ -51,4 +50,4 @@ pythonCommand) and Node ^22.19.0 or >=24. Tested with official DSH 0.4.0-rc.1
 and Cordis 4.3.0 packages. Actual native delegation requires the host's subagent service,
 provider, tool and model driver. Live-model child execution has not been exercised.
 
-Validation: Full Python test suite, 10 DSH integration tests, and isolated tarball verification pass.
+Validation: Full Python test suite, 12 DSH host/client integration tests, Shadow DOM browser smoke checks, and isolated tarball verification pass.

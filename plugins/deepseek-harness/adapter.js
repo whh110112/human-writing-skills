@@ -361,19 +361,82 @@ function readJsonBody(req, maxBytes) {
   })
 }
 
-export function mountStudioWebRoutes(ctx, serverConfig, config = {}) {
+function isHttpErrorStatus(value) {
+  return Number.isInteger(value) && value >= 400 && value <= 599
+}
+
+export function evaluateStudioAdmission(req, peer, connection) {
+  if (connection && typeof connection.admit === 'function') {
+    try {
+      const decision = connection.admit(req)
+      if (!decision || typeof decision !== 'object' || Array.isArray(decision)) {
+        return { allowed: false, status: 503 }
+      }
+      if (Object.hasOwn(decision, 'rejection')) {
+        return {
+          allowed: false,
+          status: isHttpErrorStatus(decision.rejection) ? decision.rejection : 503,
+        }
+      }
+      if (Object.hasOwn(decision, 'peer') && decision.peer && typeof decision.peer === 'object') {
+        return { allowed: true, status: 200, peer: decision.peer }
+      }
+      return { allowed: false, status: 503 }
+    } catch {
+      return { allowed: false, status: 503 }
+    }
+  }
+  if (connection && typeof connection.requestRejection === 'function') {
+    try {
+      const rejection = connection.requestRejection(req)
+      if (rejection === undefined) {
+        return { allowed: true, status: 200, peer: peer ?? null }
+      }
+      return {
+        allowed: false,
+        status: isHttpErrorStatus(rejection) ? rejection : 503,
+      }
+    } catch {
+      return { allowed: false, status: 503 }
+    }
+  }
+  if (peer && typeof peer === 'object') {
+    return { allowed: true, status: 200, peer }
+  }
+  return { allowed: false, status: 503 }
+}
+
+function rejectStudioAdmission(res, status) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  })
+  res.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32001, message: `Unauthorized (${status})` } }))
+}
+
+export function mountStudioWebRoutes(ctx, serverConfig, _config = {}) {
   if (typeof ctx.inject !== 'function') return
   ctx.inject(['webServer'], (subCtx) => {
-    const auth = config.studioWebAuth ?? 'required'
+    const auth = 'required'
     const worker = createStudioPythonWorker(serverConfig)
     const studioHtmlPath = resolve(packageRoot, 'humanwriting/studio_app.html')
+    const checkAdmission = (req, res, peer) => {
+      const connection = subCtx.get?.('connection') ?? ctx.get?.('connection')
+      const verdict = evaluateStudioAdmission(req, peer, connection)
+      if (!verdict.allowed) {
+        rejectStudioAdmission(res, verdict.status)
+        return false
+      }
+      return true
+    }
 
     subCtx.effect(() => {
       const offHtml = subCtx.webServer.register({
         kind: 'exact',
         path: STUDIO_ROUTE_PATH,
         auth,
-        handler: async (req, res) => {
+        handler: async (req, res, peer) => {
+          if (!checkAdmission(req, res, peer)) return
           if (req.method !== 'GET' && req.method !== 'HEAD') {
             res.writeHead(405, { Allow: 'GET, HEAD' })
             res.end()
@@ -394,7 +457,8 @@ export function mountStudioWebRoutes(ctx, serverConfig, config = {}) {
         kind: 'exact',
         path: STUDIO_RPC_PATH,
         auth,
-        handler: async (req, res) => {
+        handler: async (req, res, peer) => {
+          if (!checkAdmission(req, res, peer)) return
           if (req.method !== 'POST') {
             res.writeHead(405, { Allow: 'POST' })
             res.end()
