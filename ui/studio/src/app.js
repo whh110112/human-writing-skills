@@ -181,7 +181,7 @@ const store = {
   lang: detectInitialLang(),
   theme: detectInitialTheme(),
   tab: ['overview', 'board', 'lint', 'ledger'].includes(initialTab) ? initialTab : 'lint',
-  lintView: urlParams.get('view') === 'anchors' ? 'anchors' : 'inline',
+  lintView: ['anchors', 'voice'].includes(urlParams.get('view')) ? urlParams.get('view') : 'inline',
   state: null,
   selectedPackageDir: '',
   packageDetail: null,
@@ -192,6 +192,7 @@ const store = {
   usingSample: initialLoadSample,
   lintReport: null,
   anchorReport: null,
+  voiceReport: null,
   statsReport: null,
   protectionReport: null,
   fidelityReport: null,
@@ -617,6 +618,56 @@ function renderAnchorMap() {
   return el('div', {}, [el('div', { className: 'task-list' }, rows), fixPanel])
 }
 
+function renderVoiceTrack() {
+  const voiceData = store.voiceReport
+  if (!voiceData) {
+    return el('div', { className: 'muted', textContent: t('runPromptHint') })
+  }
+  const turns = voiceData.turns || []
+  if (!turns.length) {
+    return el('div', { className: 'muted', textContent: t('voiceEmpty') })
+  }
+
+  const fixDict = t('fixAdvice') || {}
+  const fixCodes = voiceData.summary?.recommended_fix_codes || []
+  const fixPanel = fixCodes.length
+    ? el('div', { className: 'fix-box' }, [
+        el('strong', { textContent: t('fixGuideTitle') }),
+        el(
+          'ul',
+          { className: 'fix-list' },
+          fixCodes.map((code) => el('li', { textContent: fixDict[code] || code })),
+        ),
+      ])
+    : null
+
+  const voiceLabels = t('voiceLabels') || {}
+  const rows = turns.map((turn) => {
+    const flagged = turn.status === 'flagged'
+    const label = (turn.voice_code && voiceLabels[turn.voice_code]) || turn.voice_code
+    return el('div', { className: flagged ? 'anchor-row anchor-row-flagged' : 'anchor-row' }, [
+      el('div', { className: 'task-head' }, [
+        el('span', { className: 'task-id', textContent: `${t('voiceTurnPrefix')}${turn.index}${t('voiceTurnSuffix')} L${turn.line} (${turn.length})` }),
+        el('div', { className: 'metric-strip' }, [
+          el('span', { className: flagged ? 'pill pill-warn' : 'pill pill-ok', textContent: label }),
+          el('span', { className: turn.has_spoken_marker ? 'pill pill-ok' : 'pill', textContent: turn.has_spoken_marker ? t('voiceMarkerYes') : t('voiceMarkerNo') }),
+          el('span', { className: turn.has_emotion_punct ? 'pill pill-ok' : 'pill', textContent: turn.has_emotion_punct ? t('voicePunctYes') : t('voicePunctNo') }),
+        ]),
+      ]),
+      el('div', { className: 'anchor-excerpt', textContent: turn.excerpt }),
+      turn.findings?.length
+        ? el(
+            'div',
+            { className: 'chip-list' },
+            turn.findings.map((f) => el('span', { className: 'pill pill-danger', textContent: f.rule_id })),
+          )
+        : null,
+    ])
+  })
+
+  return el('div', {}, [el('div', { className: 'task-list' }, rows), fixPanel])
+}
+
 async function executeLintCheck() {
   const text = store.lintInput
   if (!text.trim()) {
@@ -628,11 +679,13 @@ async function executeLintCheck() {
   try {
     const allow = store.state?.config?.allow || []
     const style = store.lintStyle || store.state?.config?.style || 'fiction'
-    const [anchorRes, statsRes] = await Promise.all([
+    const [anchorRes, voiceRes, statsRes] = await Promise.all([
       bridge.callTool('check_narrative_anchors', { text, style, allow }),
+      bridge.callTool('check_dialogue_voice', { text, style, allow }),
       bridge.callTool('get_style_statistics', { text, style }),
     ])
     store.anchorReport = anchorRes
+    store.voiceReport = voiceRes
     store.lintReport = anchorRes.lint
     store.statsReport = statsRes
     if (store.originalInput.trim()) {
@@ -683,6 +736,7 @@ function renderLintTab() {
             store.usingSample = false
             store.lintReport = null
             store.anchorReport = null
+            store.voiceReport = null
             store.statsReport = null
             store.banner = ''
             render()
@@ -835,6 +889,15 @@ function renderLintTab() {
         render()
       },
     }),
+    el('button', {
+      className: 'segmented-btn',
+      'aria-pressed': String(store.lintView === 'voice'),
+      textContent: t('viewVoice'),
+      onClick: () => {
+        store.lintView = 'voice'
+        render()
+      },
+    }),
   ])
 
   const scorePills = []
@@ -888,7 +951,9 @@ function renderLintTab() {
         ]),
         store.lintView === 'anchors'
           ? renderAnchorMap()
-          : renderHighlightedText(store.lintInput, findings),
+          : store.lintView === 'voice'
+            ? renderVoiceTrack()
+            : renderHighlightedText(store.lintInput, findings),
         el('div', { className: 'task-list', style: 'margin-top:12px' }, findingsList),
       ]),
     ]),

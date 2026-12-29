@@ -194,11 +194,12 @@ export function writingGuidance(serverName = 'human-writing') {
   const tool = name => `mcp__${serverName}__${name}`
   return `# Human Writing for DSH
 
-Apply only to requested authored prose, rewriting, or editorial review — never to code or ordinary answers.
+Apply only to requested prose, rewriting, or editorial review — never to code or ordinary answers.
 Load only the needed skill (\`human-writing\`, \`fiction-craft\`, or \`longform-studio\`) and card, or call ${tool('get_writing_guide')} if absent.
-Respect user language, separate factual sources from style references, and never invent citations, metrics, or personal experience.
-Run ${tool('lint_text')} (+ ${tool('check_narrative_anchors')} on fiction openings; ${tool('verify_protected_content')} / ${tool('verify_fidelity')} on rewrites) as evidence.
-Call ${tool('open_writing_studio')} (or visit ${STUDIO_ROUTE_PATH}) for Studio UI & blind A/B review.
+Separate factual sources from style references; never invent citations, metrics, or personal experience.
+Run ${tool('lint_text')} (+ ${tool('check_narrative_anchors')} & ${tool('check_dialogue_voice')} on fiction; ${tool('verify_protected_content')} / ${tool('verify_fidelity')} on rewrites).
+If VOICE001-004/DIAL001-003 fire, run a quick second-pass read-aloud dialogue polish.
+Call ${tool('open_writing_studio')} (or ${STUDIO_ROUTE_PATH}) for Studio UI & blind A/B.
 For >=10,000 requested output characters/words or explicit multi-agent long-form writing, call ${longFormGuidanceTool(serverName)}.`
 }
 
